@@ -2,6 +2,7 @@
 const assert=require('assert'),fs=require('fs'),http=require('http'),path=require('path'),cp=require('child_process');
 const {chromium,webkit}=require('playwright');
 const {fixture,questions,NOW}=require('../../tests/helpers/issue207-fixtures');
+const {expectedContentRevision}=require('./migration-release.cjs');
 const ROOT=path.resolve(__dirname,'../..'),OUTPUT=path.join(ROOT,'artifacts/content-progress-migration');
 const evidence={status:'RUNNING',head:cp.execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),reports:[]};
 const write=()=>{fs.mkdirSync(OUTPUT,{recursive:true});fs.writeFileSync(path.join(OUTPUT,'evidence.json'),JSON.stringify(evidence,null,2)+'\n');};
@@ -46,8 +47,7 @@ async function run(){
             // Historical revision-5 saves upgrade to revision 6 in Release236;
             // old Release235 keeps revision 5. Never accept an arbitrary value.
             const release=JSON.parse(fs.readFileSync(path.join(ROOT,'pwa-release-manifest.json'),'utf8')).release;
-            const expectedRevision=['20261107-236','20261115-237','20261116-238','20261119-239','20261123-240','20261123-241','20261126-242','20261126-243','20261126-244','20261126-245','20261126-246','20261126-247','20261127-248','20261127-249','20261128-250'].includes(release)?6:5;
-            assert(['20261105-235','20261107-236','20261115-237','20261116-238','20261119-239','20261123-240','20261123-241','20261126-242','20261126-243','20261126-244','20261126-245','20261126-246','20261126-247','20261127-248','20261127-249','20261128-250'].includes(release),'unrecognized release in migration gate');
+            const expectedRevision=expectedContentRevision(release);
             const first=await inspect();assert.strictEqual(first.revision,expectedRevision);assert(first.valid);
             assert.deepStrictEqual(first.continuity,progress.learningContinuityState);
             assert.strictEqual(first.character.xp,character.xp);assert.deepStrictEqual(first.character.rewardedIds,character.rewardedIds);

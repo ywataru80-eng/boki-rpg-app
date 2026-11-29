@@ -1,6 +1,6 @@
 {
-  "release": "20261128-251",
-  "previousRelease": "20261128-250",
+  "release": "20261129-252",
+  "previousRelease": "20261128-251",
   "assets": {
     "css/style.css": "f98961d88ca7fc4b89985ca1df3bd78d7d7e451319eefe7fdcbaa13422b57d70",
     "data/accounting-domain.js": "3c488f3348184bc68c132688b9b797c3d77f3a3a32420ff1ba257659ace6a648",
@@ -26,6 +26,6 @@
     "js/annual-storage.js": "013cab9ce64a2b28e8c7c089b55f1c297aea0851860766d8f0f6afaabd372c69"
   },
   "pages": {
-    "form-a.html": "3914650aa2e5c69ef6d54284e11a3fcb164cc4ed07407e83fea46f5e9c246d96"
+    "form-a.html": "89ba8bd9559c60eff3f26ef8aef56a03d85627a8f34aa37fce250deca4dce929"
   }
 }
