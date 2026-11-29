@@ -247,7 +247,11 @@
         this.view?.renderNarrativeResult?.([], { mode:mode || 'training', resolved:false, epilogueFacts:[] });
         return false;
       }
-      const scenes = Controller.prototype.narrativeScenesForQuestion.call(this, question);
+      let scenes = Controller.prototype.narrativeScenesForQuestion.call(this, question);
+      if (!scenes.length && this.year === 'FY2027' && question?.id?.startsWith('FY27-') && this.questions?.[question.id] === question &&
+          typeof question.workResult === 'string' && question.workResult.trim() && typeof question.nextHook === 'string' && question.nextHook.trim()) {
+        scenes = [{sceneId:`${question.id}:work-result`,beat:'OPEN',after:question.workResult,hook:question.nextHook}];
+      }
       const epilogueScene = scenes.find(scene => scene.epilogue === true);
       const verified = new Set(this.model?.verifiedCorrectIds?.() || this.model?.state?.correctIds || []);
       const isResolved = resolved === true && Boolean(question?.id) && verified.has(question.id) &&
@@ -1547,9 +1551,14 @@
       return `「${evidence}」を根拠に、①条件と数値を拾う ②${procedure}する ③自分の入力を問題文へ戻って検算しましょう。`;
     }
     showHint(stage) {
-      const flow = this.learningFlow; if (!flow || flow.phase !== 'I' || stage < 1 || stage > 2 || stage > flow.hintStage + 1) return false;
+      const flow = this.learningFlow; if (!flow || flow.phase !== 'I' || this.model?.state?.mode === 'exam' || !Number.isInteger(stage) || stage < 1 || stage > 2 || stage > flow.hintStage + 1 || !this.questions[this.currentId]) return false;
       const context = this.hintContext(this.questions[this.currentId], stage); flow.hintStage = stage;
-      const text = Controller.hintText(context, stage);
+      const question = this.questions[this.currentId];
+      // Only the current year's active learning record can provide authored hints.
+      // Keep the existing two-stage evidence contract and prohibit hints in exams.
+      const authored = this.year === 'FY2027' && this.model?.state?.mode !== 'exam' &&
+        Array.isArray(question.hintStages) && question.hintStages.length === 2 ? question.hintStages[stage-1] : null;
+      const text = typeof authored === 'string' && authored.trim() ? authored : Controller.hintText(context, stage);
       this.view.renderHint(stage, text, context); return true;
     }
     beginCoachingRetry() {
