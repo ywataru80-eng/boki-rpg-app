@@ -454,6 +454,40 @@
   }
   // Release254 candidate: explicit, fixed review snapshot, independent of live bank bytes.
   // These are engineering-reviewed drafts, NOT FY2027 admission or external lecturer approval.
+  // Pinned FY2027-only wording overlays; same answer and legacy accounting method.
+  // These hashes are authored constants, not computed from incoming data at startup.
+  const fixedEditorialOverlay = Object.freeze({
+  "J004": "ac5c598f6c32d2e56244e8cec78fbafee6e29274fd5b1f000fec7bc842cf5a98",
+  "J005": "62f2522ed139ccd74628b68aa3acd242a571d9d4f6a32e54199bf5d24eb24115",
+  "J006": "c40f7438d301cca204a836aaf3ce2d9320017d3638098f5c8168eeba9632c80b",
+  "J007": "ab63569df34eee7c0e62cb14bb9535cd3465d3090434b7a2f7b4efaa361c5b02",
+  "J008": "65c6fa8db424b79f70f46e0ce6ab7bc3bc4e9551cb0628ca2fe105533bad40a5",
+  "J009": "c8d46fbf3328bfaef7c2cee3e6a690a14d579f44e0c78b77823b6c8417bfdc50",
+  "J014": "b59317d0fc7ce1838b2bf33903295936431721e9170767aca035d076f864bca5",
+  "J036": "a1f8e21a7f23db7341ce835546627b6f1f7b739674569d8bf88adb23c964cffa",
+  "J040": "1950b3e9d065e79d61322a027cb9cd1a1c1dd3ef68119e930680b1d192de4910",
+  "J054": "5ff4aba76bf139acca8edbeb5a478440c7e18c82dfbda3f33ba120c0d4bf7bf8",
+  "J055": "b93a199a8226f7488c7bef57032c65369f45d4f87e391f1b6f32c7a6689b5e98",
+  "J056": "c15a66bc2e46c857b7701a058af3676929eb9dc20f5a72564c417c404cd842ee",
+  "J057": "4b94c930af998799c058c69acd6f5f56f2dfd853869a2ab994057b8b44fea6a1",
+  "J058": "2b2f8b31c4d3d33ac878f1060a68c9ddd0718f0d01e8ec21943dc1c23f0c8c34",
+  "J059": "e09ea21d286d6b06cbd3dc10643177f7dfcfd4952166086e7d373ffedb6a81df",
+  "J064": "3b9d926a99f04eb3dd24b139c6f181789bb1537c1fc80e8cbdc937320f393b1c",
+  "J086": "b40dc739919d5eaed0699be016f6bc8e263f4196cf6c45a453deba8071d634bc",
+  "J090": "8b4461d5117b2d172340ea342d5c6c6110cc5a476b379f8d390195e3048e8ee7",
+  "J104": "68a2cb3530316485c715feab7855342d19ffe45f5686d0cce0336a25b6315a88",
+  "J105": "38d6f7861be8ff1b16ead299e31aadf82732f2bd612cf2d027775660a3c474a7",
+  "J106": "8dab167198ca0e2596d0876c5727e76537fd963dbdcaaa4463cdfb293c24da17",
+  "J107": "97555ee003362917bdcf900d04ba85e34da433994352b9f54fe25e1fa742b77b",
+  "J108": "13dadbb92797f98fc52563b58804fdce4597b3b78ee8115555351a3e4d04e1aa",
+  "J109": "1d337ea835b14b5a76c3bb8cd30ac5c32d0957fc0520d6b0cbb7dc8145caec94",
+  "J114": "1d014a979b127a24a3baa3410e5cd4e7d5b1a203ae0b7fd865c9a273cab39ae7",
+  "J136": "57573990f9c4628f77f88a2b0e13551ccfa8b7c76c829c205110fff228702dbc",
+  "J140": "1560348bb9157a03d753ba64d630beee0e79d4ccc2a265e03147e61e5f88469a",
+  "L034": "32f79a75a76e283f0055728a8041d6e3dfb38d918a636e81b39068070a07c887",
+  "L041": "01bbc49617afc6769c45be2c457d0d7a7e10e2fde72a32eb2c19cb7c0f1f57f2",
+  "E007": "9ce533843f0eaa94ae0c0aadb6aabfa1e285386d8f3009168bdef2eb8067e70f"
+});
   const fixedAuthority = Object.freeze({
   "FY27-SALE-002": {
     "sha256": "c29d68bb5095a3c221ccd2d830509236b3f319207c54653d4b373d15678cea9c",
@@ -1139,6 +1173,7 @@
     return { original:deriveOriginal, replacement:deriveReplacement };
   })();
   const verifiedDrafts = new WeakMap();
+  const annualNavigation = new WeakMap();
   const deepFreeze = value => {
     if (value && typeof value === 'object') { Object.values(value).forEach(deepFreeze); Object.freeze(value); }
     return value;
@@ -1164,8 +1199,116 @@
       return Object.freeze({status:'VERIFIED_DRAFT_NOT_APPROVED',year,usage:record.usage,contentVersion:record.contentVersion,question:snapshot});
     } catch { return null; }
   }
+  async function verifyEditorialOverlay(year, question) {
+    try {
+      if (year !== 'FY2027' || !question || !Object.hasOwn(fixedEditorialOverlay,question.id) || !root.crypto?.subtle) return null;
+      const id = question.id, expected = fixedEditorialOverlay[id];
+      const serialized = canonicalDraft(question), snapshot = JSON.parse(serialized);
+      const hash = [...new Uint8Array(await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(serialized)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+      if (hash !== expected || snapshot.id !== id || !Object.hasOwn(legacy,id)) return null;
+      // Only the wording differs. Any change to answers, accounting metadata,
+      // input fields, or links requires separate review and a new contract.
+      const original = clone(legacy[id]);
+      if (canonicalDraft({...snapshot,question:original.question}) !== canonicalDraft(original)) return null;
+      const contentVersion = `FY2027:${id}:editorial-draft-v1:${expected}`;
+      // Preserve the existing semantic answer-key serialization order. The
+      // authenticated canonical payload proves all other fields equal legacy.
+      original.question = snapshot.question;
+      deepFreeze(original);
+      verifiedDrafts.set(original,contentVersion);
+      return Object.freeze({status:'VERIFIED_DRAFT_NOT_APPROVED',year,usage:'learning-overlay-draft',contentVersion,question:original});
+    } catch { return null; }
+  }
   // Only immutable snapshots issued by the verifier can carry this identity.
   function verifiedDraftIdentity(question) { return question && typeof question === 'object' ? verifiedDrafts.get(question) || null : null; }
+  // Construct a year-scoped, immutable *draft* catalog using the actual fixed
+  // authorities. No caller-supplied IDs, answers, or approval flag are accepted.
+  // This is the integration input, not an activation or exam-admission path.
+  async function prepareFY2027DraftCatalog() {
+    try {
+      if (!root.crypto?.subtle || typeof root.validateSemanticQuestionData !== 'function') return null;
+      const originals = {}, overlays = {}, additions = {}, metadata = {};
+      const legacyEntries = Object.entries(legacy).map(([id,q])=>[id,clone(q)]);
+      for (const [id,q] of legacyEntries) {
+        const record = records[id];
+        if (!record || record.fy2027Approved !== false) return null;
+        const digest = [...new Uint8Array(await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonicalDraft(q))))].map(b=>b.toString(16).padStart(2,'0')).join('');
+        if (digest !== record.contentDigest) return null;
+        originals[id] = deepFreeze(q);
+      }
+      for (const id of Object.keys(fixedEditorialOverlay)) {
+        const result = await verifyEditorialOverlay('FY2027',inspectEditorialDraft(id)?.question);
+        if (!result) return null;
+        overlays[id] = result.question;
+        metadata[id] = {usage:result.usage,contentVersion:result.contentVersion,approved:false};
+      }
+      // The old verifier retains its original full ordered catalog and rules.
+      // The new IDs use their fixed authority and visible-facts derivation, not
+      // the old generic rules which cannot interpret the new accounting methods.
+      const legacyAudit = root.validateSemanticQuestionData({...originals,...overlays});
+      if (!legacyAudit.ok || legacyAudit.counts.VALID !== 300) return null;
+      for (const id of Object.keys(fixedAuthority)) {
+        const result = await verifyAuthorityDraft('FY2027',inspectAuthorityDraft(id));
+        if (!result) return null;
+        additions[id] = result.question;
+        metadata[id] = {usage:result.usage,contentVersion:result.contentVersion,approved:false};
+      }
+      const questions = {}, replacement = {};
+      for (const [id,q] of Object.entries(originals)) {
+        const record = records[id];
+        if (record.review === 'HOLD_PAPER_MEDIA') {
+          const next = record.replacementId;
+          if (!next || !Object.hasOwn(additions,next) || additions[next].replaces !== id) return null;
+          replacement[id] = next;
+          continue;
+        }
+        if (record.review === 'HOLD_ACCOUNTING_METHOD_INSTRUCTION' && !Object.hasOwn(overlays,id)) return null;
+        if (!['HOLD_ACCOUNTING_METHOD_INSTRUCTION','PRELIMINARY_SCOPE_COMPATIBLE'].includes(record.review)) return null;
+        questions[id] = overlays[id] || q;
+        if (!metadata[id]) metadata[id] = {usage:'legacy-compatible-draft',contentDigest:record.contentDigest,approved:false};
+      }
+      Object.assign(questions,additions);
+      const mockCandidates = [...examPool.map(id=>replacement[id]||id),...Object.keys(fixedAuthority).filter(id=>fixedAuthority[id].usage==='exam-only-draft')];
+      if (Object.keys(questions).length !== 320 || Object.keys(replacement).length !== 14 || mockCandidates.length !== 80 || new Set(mockCandidates).size !== 80 || mockCandidates.some(id=>questions[id]?.learningRole!=='transfer')) return null;
+      // Keep the two approved-for-draft link substitutions separate from the
+      // authenticated question snapshots: do not rewrite their identities.
+      const linkOverrides = {'D001:related:J019':'FY27-R-J019','F001:reviewOf:J019':'FY27-R-J019'};
+      const knowledgeLinks = {}, prerequisites = {};
+      // F001 and D019 belong to the independent mock pool. D001 teaches
+      // both closing adjustments and P/L–B/S reconciliation; F004 teaches
+      // the balance sheet, and D008 the accumulated-depreciation book value.
+      // Keep these navigation choices outside authenticated answer snapshots.
+      const prerequisiteOverrides = {
+        'FY27-C001':{F001:['D001','F004']},
+        'FY27-C002':{D019:['D001','D008','F004']}
+      };
+      const mock = new Set(mockCandidates);
+      let resolved = 0;
+      const resolvePrerequisite = (id,target) => prerequisiteOverrides[id]?.[target] || [target];
+      for (const [id,q] of Object.entries(questions)) {
+        const links = {};
+        for (const [relation,values] of Object.entries(q.knowledgeLinks || {})) {
+          links[relation] = (Array.isArray(values)?values:[values]).flatMap(target=>{
+            const mapped = linkOverrides[`${id}:${relation}:${target}`];
+            if (mapped) resolved++;
+            const result = mapped || target;
+            if (!Object.hasOwn(questions,result) || result === id || fixedAuthority[result]?.usage === 'exam-only-draft') throw Error('unavailable knowledge target');
+            return relation==='prerequisite' ? resolvePrerequisite(id,result) : [result];
+          });
+        }
+        const required = [...new Set((q.curriculumPrerequisites || []).flatMap(target=>resolvePrerequisite(id,target)))];
+        if (required.some(target=>!Object.hasOwn(questions,target) || target===id || mock.has(target) || fixedAuthority[target]?.usage==='supplemental-draft' || questions[target].learningRole==='review')) return null;
+        if (Object.values(links).flat().some(target=>!Object.hasOwn(questions,target) || target===id || fixedAuthority[target]?.usage==='exam-only-draft')) return null;
+        prerequisites[id] = required;
+        knowledgeLinks[id] = links;
+      }
+      if (resolved !== 2) return null;
+      const catalog = deepFreeze({year:'FY2027',status:'VERIFIED_DRAFT_NOT_APPROVED',questions,metadata,replacement,knowledgeLinks,prerequisites,mockCandidates,
+        audit:{legacyValid:286,verifiedNew:34,verifiedOverlays:30,linkOverrides:resolved,officialApproved:0}});
+      for (const [id,question] of Object.entries(catalog.questions)) annualNavigation.set(question,Object.freeze({links:catalog.knowledgeLinks[id],prerequisites:catalog.prerequisites[id],usage:catalog.metadata[id].usage}));
+      return catalog;
+    } catch { return null; }
+  }
   // No caller-supplied approval list, URL, clock or saved flag can activate FY2027.
   // Historical validation remains bound to the year of the original session.
   const registry = Object.freeze({
@@ -1174,7 +1317,12 @@
     inspectCandidate(id) { return Object.hasOwn(candidate,id) ? clone(candidate[id]) : null; },
     candidateIds() { return Object.keys(candidate); },
     inspectEditorialDraft,
+    // A fixed exam-only ID cannot become practice content by losing its flags.
+    isExamOnly(id) { return typeof id === 'string' && Object.hasOwn(fixedAuthority,id) && fixedAuthority[id].usage === 'exam-only-draft'; },
     authorityDraftIds() { return Object.keys(fixedAuthority); },
+    editorialOverlayIds() { return Object.keys(fixedEditorialOverlay); },
+    verifyEditorialOverlay, prepareFY2027DraftCatalog,
+    navigationFor(question) { return annualNavigation.get(question) || null; },
     inspectAuthorityDraft, verifyAuthorityDraft, verifiedDraftIdentity,
     identity(id) { return Object.hasOwn(records,id) ? clone(records[id]) : null; },
     officialFY2027Ids() { return []; }

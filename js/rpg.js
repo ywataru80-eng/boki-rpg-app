@@ -8,10 +8,15 @@
     { level:1, name:'経理見習い', skills:[] }
   ];
   class RPGModel {
+    static rewardKeyAllowed(key) {
+      // Exam-only IDs are reserved even when a caller bypasses the question
+      // entry point and constructs a bonus key directly.
+      return typeof key === 'string' && !key.split(':').some(id => root.CurriculumRegistry?.isExamOnly?.(id));
+    }
     static validateBackupState(value) {
       const plain = item => item && typeof item === 'object' && !Array.isArray(item);
       const nonnegativeInteger = item => Number.isSafeInteger(item) && item >= 0;
-      if (!plain(value) || !nonnegativeInteger(value.xp) || !Array.isArray(value.rewardedIds) || value.rewardedIds.some(id => typeof id !== 'string') || !plain(value.mastery)) return false;
+      if (!plain(value) || !nonnegativeInteger(value.xp) || !Array.isArray(value.rewardedIds) || value.rewardedIds.some(id => !RPGModel.rewardKeyAllowed(id)) || !plain(value.mastery)) return false;
       if (Object.values(value.mastery).some(item => !plain(item) || !Number.isFinite(item.earned) || item.earned < 0 || !Number.isFinite(item.possible) || item.possible < item.earned)) return false;
       if (!Number.isFinite(value.companyHP) || value.companyHP < 0 || value.companyHP > 100 || !Number.isFinite(value.totalTransactionAmount)) return false;
       if (value.confidenceOutcomes !== undefined) {
@@ -23,12 +28,14 @@
     constructor(storage, key = 'boki-rpg-character-v1') {
       this.storage = storage; this.key = key;
       this.state = { xp: 0, rewardedIds: [], mastery: {}, companyHP: 100, totalTransactionAmount: 0, confidenceOutcomes: { sureCorrect:0, sureWrong:0, unsureCorrect:0, unsureWrong:0 } };
+      this.storageWriteBlocked = false;
       this.load();
     }
     load() {
       try {
         const saved = JSON.parse(this.storage?.getItem?.(this.key));
         if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return;
+        if (Array.isArray(saved.rewardedIds) && saved.rewardedIds.some(id => typeof id === 'string' && !RPGModel.rewardKeyAllowed(id))) { this.storageWriteBlocked = true; return; }
         this.state = {
           xp: Number.isSafeInteger(saved.xp) && saved.xp >= 0 ? saved.xp : 0,
           rewardedIds: Array.isArray(saved.rewardedIds) ? [...new Set(saved.rewardedIds.filter(id => typeof id === 'string'))] : [],
@@ -47,7 +54,7 @@
       Object.keys(clean).forEach(key => { if (Number.isSafeInteger(value[key]) && value[key] >= 0) clean[key] = value[key]; });
       return clean;
     }
-    save() { try { return this.storage?.setItem?.(this.key, JSON.stringify(this.state)) !== false; } catch (_) { return false; } }
+    save() { if (this.storageWriteBlocked || !RPGModel.validateBackupState(this.state)) return false; try { return this.storage?.setItem?.(this.key, JSON.stringify(this.state)) !== false; } catch (_) { return false; } }
     get unlockedTools() {
       const tools = ['標準電卓'];
       if (this.level >= 5) tools.push('税込・税抜クイック計算');
@@ -74,6 +81,7 @@
     unlocked(role) { return this.level >= role.level && role.skills.every(skill => this.skillMastery(skill) >= .7); }
     get role() { return ROLES.find(role => this.unlocked(role))?.name || '経理見習い'; }
     reward(question, score, multiplier = 1) {
+      if (this.storageWriteBlocked || root.CurriculumRegistry?.isExamOnly?.(question?.id)) return false;
       if (!question || typeof question.id !== 'string' || !Number.isFinite(question.difficulty) || question.difficulty < 0 || this.state.rewardedIds.includes(question.id)) return false;
       if (!score || !Number.isFinite(score.ratio) || score.ratio < 0 || score.ratio > 1 || !Number.isFinite(score.earned) || !Number.isFinite(score.possible) || score.earned < 0 || score.possible < score.earned || !Number.isFinite(multiplier) || multiplier < 0) return false;
       this.state.rewardedIds.push(question.id);
@@ -82,23 +90,26 @@
       this.save(); return true;
     }
     rewardEvent(eventKey, xp) {
-      if (typeof eventKey !== 'string' || !eventKey.startsWith('@event:') || !Number.isSafeInteger(xp) || xp <= 0 || this.state.rewardedIds.includes(eventKey)) return 0;
+      if (this.storageWriteBlocked || !RPGModel.rewardKeyAllowed(eventKey) || !eventKey.startsWith('@event:') || !Number.isSafeInteger(xp) || xp <= 0 || this.state.rewardedIds.includes(eventKey)) return 0;
       this.state.rewardedIds.push(eventKey);
       this.state.xp += xp;
       this.save();
       return xp;
     }
     reviewSuccessBonus(question, stage) {
+      if (root.CurriculumRegistry?.isExamOnly?.(question?.id)) return 0;
       if (!question || typeof question.id !== 'string' || !Number.isFinite(question.difficulty) || question.difficulty <= 0 || !Number.isSafeInteger(stage) || stage < 0 || stage > 3) return 0;
       const xp = Math.max(1, Math.round(2 * question.difficulty));
       return this.rewardEvent(`@event:review-success:${question.id}:stage:${stage}`, xp);
     }
     weakRecoveryBonus(question) {
+      if (root.CurriculumRegistry?.isExamOnly?.(question?.id)) return 0;
       if (!question || typeof question.id !== 'string' || !Number.isFinite(question.difficulty) || question.difficulty <= 0) return 0;
       const xp = Math.max(1, Math.round(4 * question.difficulty));
       return this.rewardEvent(`@event:weak-recovery:${question.id}`, xp);
     }
     recordMastery(question, score) {
+      if (this.storageWriteBlocked || root.CurriculumRegistry?.isExamOnly?.(question?.id)) return false;
       if (!question || typeof question.category !== 'string' || !score || !Number.isFinite(score.earned) || !Number.isFinite(score.possible) || score.earned < 0 || score.possible <= 0 || score.possible < score.earned) return false;
       const mastery = this.state.mastery[question.category] || { earned: 0, possible: 0 };
       mastery.earned += score.earned; mastery.possible += score.possible;

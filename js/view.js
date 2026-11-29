@@ -1633,7 +1633,7 @@
       container.append(supplementary);
     }
     renderKnowledgeLinks(question, container) {
-      const links = question.knowledgeLinks;
+      const links = root.CurriculumRegistry?.navigationFor?.(question)?.links ?? question.knowledgeLinks;
       if (!links) return;
       const card = this.document.createElement('section'); card.className = 'knowledge-links';
       const heading = this.document.createElement('h4'); heading.textContent = '理解をつなぐ次の一歩'; card.append(heading);
