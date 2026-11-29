@@ -1,6 +1,6 @@
 {
-  "release": "20261129-252",
-  "previousRelease": "20261128-251",
+  "release": "20261129-253",
+  "previousRelease": "20261129-252",
   "assets": {
     "css/style.css": "f98961d88ca7fc4b89985ca1df3bd78d7d7e451319eefe7fdcbaa13422b57d70",
     "data/accounting-domain.js": "3c488f3348184bc68c132688b9b797c3d77f3a3a32420ff1ba257659ace6a648",
@@ -15,17 +15,17 @@
     "js/explanation-model.js": "4a5d6ee4cd8f93e04c0a0ca29de0c7c57a54c6822bf77a594f87fafa36782d58",
     "js/explanation-design-system.js": "4ed83c9430a0d9ef4d8687733a77668f5c0a09b2f92d293db748f5e1156683f6",
     "js/view.js": "bccb867af5ba9bfc1a0d774752be07278cc855606dbd80ad7f0c7e13b04dc2a7",
-    "js/controller.js": "f7bff1e95f7d661db6b6d186453574c87b0dc6369a51577528ae203321afbc7e",
+    "js/controller.js": "ec26c730f21145efb20552a2e79246b197b93147810cd77e33c0a660f03e05f9",
     "js/app.js": "a66750d4fb3f24b173bc10d7e28663465d0c1a9106c5b8e021af3557b2e60909",
     "data/form-a.json": "8d980909e2dccd532bb9f23b6908bcd49fb8b9fdef7fc661afc72799d2a77bc1",
     "js/form-a-scoring.js": "0f115fdbd542438685d86a412c02e7a07262b516606c50fbe24409c0536cd086",
     "js/form-a-store.js": "13b5fd463de71b4a0536d7f5813abd21ca35303ada5334835f1fcc36622313b6",
     "js/form-a.js": "7724b8e15e41d38499b6647c9498e42272a5c27faecb8c853bf33947f9faaf58",
     "css/form-a.css": "3ba52dc986d720c5244636b3e866fadd4d71d4587fffcc3750e7438ff8e09369",
-    "data/fy2027-curriculum.js": "25fce26192177202fa0d07eede72e2e695f47fc5bb7e7ab51efe902fe9832d10",
+    "data/fy2027-curriculum.js": "8807a625be4f92d97bc313780da795fb1f07dec0845aeeefa210c6d3a3ac752d",
     "js/annual-storage.js": "013cab9ce64a2b28e8c7c089b55f1c297aea0851860766d8f0f6afaabd372c69"
   },
   "pages": {
-    "form-a.html": "89ba8bd9559c60eff3f26ef8aef56a03d85627a8f34aa37fce250deca4dce929"
+    "form-a.html": "bdc64e78667eb429acceb99e3de02a02dbd08643f7622bfc899a1201e74571d9"
   }
 }

@@ -74,7 +74,8 @@ jobs:
             '20261127-249': 'scripts/validate-annual-storage-successor-249.cjs',
             '20261128-250': 'scripts/validate-storage-lifecycle-successor-250.cjs',
             '20261128-251': 'scripts/validate-annual-context-successor-251.cjs',
-            '20261129-252': 'scripts/validate-browser-migration-successor-252.cjs'
+            '20261129-252': 'scripts/validate-browser-migration-successor-252.cjs',
+            '20261129-253': 'scripts/validate-fy2027-editorial-successor-253.cjs'
           });
           const script = validators[manifest.release];
           assert(script, 'unknown release: '+manifest.release);
