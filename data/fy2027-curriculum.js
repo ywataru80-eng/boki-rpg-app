@@ -452,6 +452,720 @@
     }
     return { status:'DRAFT_REVIEW_REQUIRED', year:'FY2027', question:q };
   }
+  // Release254 candidate: explicit, fixed review snapshot, independent of live bank bytes.
+  // These are engineering-reviewed drafts, NOT FY2027 admission or external lecturer approval.
+  const fixedAuthority = Object.freeze({
+  "FY27-SALE-002": {
+    "sha256": "c29d68bb5095a3c221ccd2d830509236b3f319207c54653d4b373d15678cea9c",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-SALE-002:draft-v1:c29d68bb5095a3c221ccd2d830509236b3f319207c54653d4b373d15678cea9c",
+    "usage": "learning-draft"
+  },
+  "FY27-SALE-001": {
+    "sha256": "4e962a3e6c2bd1fc67b892efb1eeb7003f1d21424b54eddcd800728e0b44d77d",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-SALE-001:draft-v1:4e962a3e6c2bd1fc67b892efb1eeb7003f1d21424b54eddcd800728e0b44d77d",
+    "usage": "learning-draft"
+  },
+  "FY27-SALE-003": {
+    "sha256": "099c9e0705ec16ba1a0b7265a0a5ffc27e6ff60ad920d582b457119be5ab0aa8",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-SALE-003:draft-v1:099c9e0705ec16ba1a0b7265a0a5ffc27e6ff60ad920d582b457119be5ab0aa8",
+    "usage": "learning-draft"
+  },
+  "FY27-SALE-004": {
+    "sha256": "807b843cc26f3915c795941510a03d352383e21a44584e990e83364fc0272f3c",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-SALE-004:draft-v1:807b843cc26f3915c795941510a03d352383e21a44584e990e83364fc0272f3c",
+    "usage": "learning-draft"
+  },
+  "FY27-DISPOSAL-002": {
+    "sha256": "9517e14ceefa1cfcd9174462501300275bd68f8c666f0f79231f9566847ed906",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-DISPOSAL-002:draft-v1:9517e14ceefa1cfcd9174462501300275bd68f8c666f0f79231f9566847ed906",
+    "usage": "learning-draft"
+  },
+  "FY27-DISPOSAL-003": {
+    "sha256": "7d4e45c169178e8b493f8e4cfa6f33dbf37e0876b7842100344757639f871188",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-DISPOSAL-003:draft-v1:7d4e45c169178e8b493f8e4cfa6f33dbf37e0876b7842100344757639f871188",
+    "usage": "learning-draft"
+  },
+  "FY27-DISPOSAL-001": {
+    "sha256": "c99197d38e030db98c5c61ff20148d9adf739f633534785201cbd8419ec73527",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-DISPOSAL-001:draft-v1:c99197d38e030db98c5c61ff20148d9adf739f633534785201cbd8419ec73527",
+    "usage": "learning-draft"
+  },
+  "FY27-DISPOSAL-004": {
+    "sha256": "62f138ed19d16f79dfecfdb1c03067a83fe495f9b02c5af556a01cb5d6256fb5",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-DISPOSAL-004:draft-v1:62f138ed19d16f79dfecfdb1c03067a83fe495f9b02c5af556a01cb5d6256fb5",
+    "usage": "learning-draft"
+  },
+  "FY27-DB-001": {
+    "sha256": "7667fda88f0c6ffb0009deae4342e014ca150f0cd536dd93b16a470c350d424b",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-DB-001:draft-v1:7667fda88f0c6ffb0009deae4342e014ca150f0cd536dd93b16a470c350d424b",
+    "usage": "learning-draft"
+  },
+  "FY27-DB-002": {
+    "sha256": "53ccf3f335895c4bb73fda1e81c7f733c8d4bc3d02ce1af163b833f4f2ae2f94",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-DB-002:draft-v1:53ccf3f335895c4bb73fda1e81c7f733c8d4bc3d02ce1af163b833f4f2ae2f94",
+    "usage": "learning-draft"
+  },
+  "FY27-DB-003": {
+    "sha256": "b04d694c28f0d39117b01752a9fc442e27ce4c525a2900740331ac68054624ac",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-DB-003:draft-v1:b04d694c28f0d39117b01752a9fc442e27ce4c525a2900740331ac68054624ac",
+    "usage": "supplemental-draft"
+  },
+  "FY27-DB-004": {
+    "sha256": "9c5f135da486223042c185195ad1e6c2f6218ba0122a2a0ce099d50937b1bcda",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-DB-004:draft-v1:9c5f135da486223042c185195ad1e6c2f6218ba0122a2a0ce099d50937b1bcda",
+    "usage": "supplemental-draft"
+  },
+  "FY27-R-J019": {
+    "sha256": "a4d0e386c1ce7f78bc5a50e756755fae5e80901d9c554b138129fae206f8faea",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-J019:draft-v1:a4d0e386c1ce7f78bc5a50e756755fae5e80901d9c554b138129fae206f8faea",
+    "usage": "learning-draft"
+  },
+  "FY27-R-J020": {
+    "sha256": "e73ca671dd4c60dbaa319bac592b5fb55fbfaf4b83c2b930f2079850774cd01d",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-J020:draft-v1:e73ca671dd4c60dbaa319bac592b5fb55fbfaf4b83c2b930f2079850774cd01d",
+    "usage": "learning-draft"
+  },
+  "FY27-R-J069": {
+    "sha256": "c8416b8d0d9f3e45ad55b21d953812a19f69d51439544fc060869d6d7aa1930d",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-J069:draft-v1:c8416b8d0d9f3e45ad55b21d953812a19f69d51439544fc060869d6d7aa1930d",
+    "usage": "learning-draft"
+  },
+  "FY27-R-J070": {
+    "sha256": "24e9c0d630c0d85b4758cba2337c4090ae736acfc3b3d0c40c5051e9b4383283",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-J070:draft-v1:24e9c0d630c0d85b4758cba2337c4090ae736acfc3b3d0c40c5051e9b4383283",
+    "usage": "learning-draft"
+  },
+  "FY27-R-J119": {
+    "sha256": "6b016fc7505ebad44fbe3d3bed7d82bf1e5b3be1fcb0ce8cea43c6a9d366ea71",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-J119:draft-v1:6b016fc7505ebad44fbe3d3bed7d82bf1e5b3be1fcb0ce8cea43c6a9d366ea71",
+    "usage": "learning-draft"
+  },
+  "FY27-R-J120": {
+    "sha256": "aa34f80a57e2c8fe2874619bbf63256030d1b3d5963c4fbac590b6b8768d7d3e",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-J120:draft-v1:aa34f80a57e2c8fe2874619bbf63256030d1b3d5963c4fbac590b6b8768d7d3e",
+    "usage": "learning-draft"
+  },
+  "FY27-R-J147": {
+    "sha256": "ebd80c1064122de9f3af1669051f250e19df40ecb61219b4f0bf1a92b2a6fc3a",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-J147:draft-v1:ebd80c1064122de9f3af1669051f250e19df40ecb61219b4f0bf1a92b2a6fc3a",
+    "usage": "learning-draft"
+  },
+  "FY27-R-J148": {
+    "sha256": "fbeb1f03d3e0a508b2491f8d5a0f9eec09da604b6a8c581daac8e43c3134740e",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-J148:draft-v1:fbeb1f03d3e0a508b2491f8d5a0f9eec09da604b6a8c581daac8e43c3134740e",
+    "usage": "learning-draft"
+  },
+  "FY27-R-J149": {
+    "sha256": "b5af8f050da1632fcb1473114cea1384c44f0af47e1e2a37da49389eee86b52a",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-J149:draft-v1:b5af8f050da1632fcb1473114cea1384c44f0af47e1e2a37da49389eee86b52a",
+    "usage": "learning-draft"
+  },
+  "FY27-R-J150": {
+    "sha256": "9a8a8850534406b8674e8941e2cef9af397233732352cd07faaeefdfacd7fdec",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-J150:draft-v1:9a8a8850534406b8674e8941e2cef9af397233732352cd07faaeefdfacd7fdec",
+    "usage": "learning-draft"
+  },
+  "FY27-R-L035": {
+    "sha256": "a618eb64820482294bee577660f1fe21c53b08d918efed1768b3587d7f74d17f",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-L035:draft-v1:a618eb64820482294bee577660f1fe21c53b08d918efed1768b3587d7f74d17f",
+    "usage": "learning-draft"
+  },
+  "FY27-R-L036": {
+    "sha256": "6d4391cbb631e60dfc346dc58cf270ee6b7607307fbe3e0377196439cf3999fd",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-L036:draft-v1:6d4391cbb631e60dfc346dc58cf270ee6b7607307fbe3e0377196439cf3999fd",
+    "usage": "learning-draft"
+  },
+  "FY27-R-L042": {
+    "sha256": "cfc1f94905863a6d721b3a393f34496dd766e89372ea060f4bee6a79d58781c7",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-L042:draft-v1:cfc1f94905863a6d721b3a393f34496dd766e89372ea060f4bee6a79d58781c7",
+    "usage": "learning-draft"
+  },
+  "FY27-R-L043": {
+    "sha256": "00676d8656eb1c07f3aac2d4b1024580e7f2e4d36f4f88b414ba4260725289a7",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-R-L043:draft-v1:00676d8656eb1c07f3aac2d4b1024580e7f2e4d36f4f88b414ba4260725289a7",
+    "usage": "learning-draft"
+  },
+  "FY27-C001": {
+    "sha256": "6aa5be4254d630d90316a4e87610a3efacaf4c2f04f23389f7ae4c4a78894641",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-C001:draft-v1:6aa5be4254d630d90316a4e87610a3efacaf4c2f04f23389f7ae4c4a78894641",
+    "usage": "learning-draft"
+  },
+  "FY27-C002": {
+    "sha256": "60932e58b1f092eda99fd6d13a583a320b1a5ff9dd38de864957074eba1572c9",
+    "format": "replacement",
+    "contentVersion": "FY2027:FY27-C002:draft-v1:60932e58b1f092eda99fd6d13a583a320b1a5ff9dd38de864957074eba1572c9",
+    "usage": "learning-draft"
+  },
+  "FY27-X-SALE-01": {
+    "sha256": "ed886a1dc6df8e316e811194d3fa28a968feb01ee4ae7dfbb0728275c6faec9e",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-X-SALE-01:draft-v1:ed886a1dc6df8e316e811194d3fa28a968feb01ee4ae7dfbb0728275c6faec9e",
+    "usage": "exam-only-draft"
+  },
+  "FY27-X-SALE-02": {
+    "sha256": "0d76ae4a6a2ab809152ad2c1a98ba33bc850a38202a6741dd6bf1e784ff330d9",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-X-SALE-02:draft-v1:0d76ae4a6a2ab809152ad2c1a98ba33bc850a38202a6741dd6bf1e784ff330d9",
+    "usage": "exam-only-draft"
+  },
+  "FY27-X-DISP-01": {
+    "sha256": "3e11d80ddf5f44775b793bae261e6e3a84620aea9aadc7010f4cf0ab4713bdf4",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-X-DISP-01:draft-v1:3e11d80ddf5f44775b793bae261e6e3a84620aea9aadc7010f4cf0ab4713bdf4",
+    "usage": "exam-only-draft"
+  },
+  "FY27-X-DISP-02": {
+    "sha256": "e14cb7dc98fb540fde856d4348c1c44a4c7c3c63530ea8b430afb77353a4eeb8",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-X-DISP-02:draft-v1:e14cb7dc98fb540fde856d4348c1c44a4c7c3c63530ea8b430afb77353a4eeb8",
+    "usage": "exam-only-draft"
+  },
+  "FY27-X-DB-01": {
+    "sha256": "96d34be7416b9cfc50ab14c6f0ee49ce8ca58f1d2d72eb30e7fcea2929915a04",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-X-DB-01:draft-v1:96d34be7416b9cfc50ab14c6f0ee49ce8ca58f1d2d72eb30e7fcea2929915a04",
+    "usage": "exam-only-draft"
+  },
+  "FY27-X-DB-02": {
+    "sha256": "9fc994b575fe4a7fffd9cb4986cfd46488f61d9e4c1f3a0a15813e626b1aa985",
+    "format": "original",
+    "contentVersion": "FY2027:FY27-X-DB-02:draft-v1:9fc994b575fe4a7fffd9cb4986cfd46488f61d9e4c1f3a0a15813e626b1aa985",
+    "usage": "exam-only-draft"
+  }
+});
+  const examDrafts = [
+  {
+    "id": "FY27-X-SALE-01",
+    "category": "販売時の売上原価振替",
+    "chapter": 2,
+    "question": "商品売買は販売のつど売上原価勘定に振り替える方法で処理する。販売時の仕訳をすべて行いなさい。",
+    "materials": [
+      {
+        "item": "販売数量",
+        "value": "23個"
+      },
+      {
+        "item": "1個当たり原価",
+        "value": "2,400円"
+      },
+      {
+        "item": "1個当たり売価",
+        "value": "3,900円"
+      },
+      {
+        "item": "決済方法",
+        "value": "掛け"
+      }
+    ],
+    "answer": {
+      "debit": [
+        {
+          "account": "売掛金",
+          "amount": 89700
+        },
+        {
+          "account": "売上原価",
+          "amount": 55200
+        }
+      ],
+      "credit": [
+        {
+          "account": "売上",
+          "amount": 89700
+        },
+        {
+          "account": "商品",
+          "amount": 55200
+        }
+      ]
+    },
+    "explanation": "販売額は23×3,900＝89,700円。代金は掛けのため売掛金（資産）が増え、売上（収益）が増える。商品の出庫額は23×2,400＝55,200円。売上原価（費用）が増え、商品（資産）が減る。売価と原価の差額だけを仕訳するのではない。",
+    "type": "journal",
+    "learningRole": "transfer",
+    "examReadiness": "NOT_APPROVED",
+    "scopeReview": "PRELIMINARY_SCOPE_COMPATIBLE",
+    "storyModeAllowed": false,
+    "afterExamOnly": true,
+    "difficulty": 2,
+    "variantGroup": "販売時の売上原価振替",
+    "mission": "模試終了後、記帳の根拠を確認する。",
+    "workResult": "売上記録と倉庫の出庫記録を照合できた。営業部は売上高と売上原価を区別して報告できる。",
+    "nextHook": "答案を見直し、判断の根拠を確認しよう。",
+    "curriculumPrerequisites": [
+      "FY27-SALE-001",
+      "FY27-SALE-003"
+    ],
+    "knowledgeLinks": {
+      "prerequisite": [
+        "FY27-SALE-001",
+        "FY27-SALE-003"
+      ],
+      "related": [],
+      "nextConcept": []
+    },
+    "hintStages": [],
+    "semantic": {
+      "questionId": "FY27-X-SALE-01",
+      "visibleInputs": [
+        "question",
+        "materials"
+      ],
+      "dependencies": []
+    }
+  },
+  {
+    "id": "FY27-X-SALE-02",
+    "category": "販売時の売上原価振替",
+    "chapter": 2,
+    "question": "商品売買は販売のつど売上原価勘定に振り替える方法で処理する。仕入時の仕訳を行いなさい。",
+    "materials": [
+      {
+        "item": "仕入数量",
+        "value": "35個"
+      },
+      {
+        "item": "1個当たり仕入原価",
+        "value": "1,800円"
+      },
+      {
+        "item": "決済方法",
+        "value": "普通預金"
+      }
+    ],
+    "answer": {
+      "debit": [
+        {
+          "account": "商品",
+          "amount": 63000
+        }
+      ],
+      "credit": [
+        {
+          "account": "普通預金",
+          "amount": 63000
+        }
+      ]
+    },
+    "explanation": "仕入額は35×1,800＝63,000円。この方法では仕入時に商品（資産）を増やす。支払済みなので普通預金（資産）は減る。三分法の仕入勘定とは区別する。",
+    "type": "journal",
+    "learningRole": "transfer",
+    "examReadiness": "NOT_APPROVED",
+    "scopeReview": "PRELIMINARY_SCOPE_COMPATIBLE",
+    "storyModeAllowed": false,
+    "afterExamOnly": true,
+    "difficulty": 1,
+    "variantGroup": "販売時の売上原価振替",
+    "mission": "模試終了後、記帳の根拠を確認する。",
+    "workResult": "入荷額と普通預金の支出が一致した。倉庫と経理は同じ商品原価を確認できる。",
+    "nextHook": "答案を見直し、判断の根拠を確認しよう。",
+    "curriculumPrerequisites": [
+      "FY27-SALE-002",
+      "FY27-SALE-004"
+    ],
+    "knowledgeLinks": {
+      "prerequisite": [
+        "FY27-SALE-002",
+        "FY27-SALE-004"
+      ],
+      "related": [],
+      "nextConcept": []
+    },
+    "hintStages": [],
+    "semantic": {
+      "questionId": "FY27-X-SALE-02",
+      "visibleInputs": [
+        "question",
+        "materials"
+      ],
+      "dependencies": []
+    }
+  },
+  {
+    "id": "FY27-X-DISP-01",
+    "category": "固定資産の除却費用",
+    "chapter": 5,
+    "question": "備品を廃棄・除却した。間接法で記帳し、処分による収入も残存物の価値もない。除却直前の累計額は当日までの償却を含む。必要な仕訳を行いなさい。",
+    "materials": [
+      {
+        "item": "取得原価",
+        "value": "520,000円"
+      },
+      {
+        "item": "除却直前の減価償却累計額",
+        "value": "390,000円"
+      },
+      {
+        "item": "処分費用",
+        "value": "9,000円"
+      },
+      {
+        "item": "費用の支払方法",
+        "value": "現金"
+      }
+    ],
+    "answer": {
+      "debit": [
+        {
+          "account": "備品減価償却累計額",
+          "amount": 390000
+        },
+        {
+          "account": "固定資産除却損",
+          "amount": 139000
+        }
+      ],
+      "credit": [
+        {
+          "account": "備品",
+          "amount": 520000
+        },
+        {
+          "account": "現金",
+          "amount": 9000
+        }
+      ]
+    },
+    "explanation": "除却直前の帳簿価額は520,000−390,000＝130,000円。処分費用9,000円を加え、固定資産除却損は139,000円。累計額を借方、備品の取得原価を貸方で取り消し、損失を借方、現金支出を貸方へ記入する。",
+    "type": "journal",
+    "learningRole": "transfer",
+    "examReadiness": "NOT_APPROVED",
+    "scopeReview": "PRELIMINARY_SCOPE_COMPATIBLE",
+    "storyModeAllowed": false,
+    "afterExamOnly": true,
+    "difficulty": 3,
+    "variantGroup": "固定資産の除却費用",
+    "mission": "模試終了後、記帳の根拠を確認する。",
+    "workResult": "廃棄した設備を台帳から外し、処分費用を含む損失の根拠を設備更新担当者へ示せた。",
+    "nextHook": "答案を見直し、判断の根拠を確認しよう。",
+    "curriculumPrerequisites": [
+      "FY27-DISPOSAL-001",
+      "FY27-DISPOSAL-004"
+    ],
+    "knowledgeLinks": {
+      "prerequisite": [
+        "FY27-DISPOSAL-001",
+        "FY27-DISPOSAL-004"
+      ],
+      "related": [],
+      "nextConcept": []
+    },
+    "hintStages": [],
+    "semantic": {
+      "questionId": "FY27-X-DISP-01",
+      "visibleInputs": [
+        "question",
+        "materials"
+      ],
+      "dependencies": []
+    }
+  },
+  {
+    "id": "FY27-X-DISP-02",
+    "category": "固定資産の除却費用",
+    "chapter": 5,
+    "question": "備品を廃棄・除却した。間接法で記帳し、処分による収入も残存物の価値もない。除却直前の累計額は当日までの償却を含む。必要な仕訳を行いなさい。",
+    "materials": [
+      {
+        "item": "取得原価",
+        "value": "360,000円"
+      },
+      {
+        "item": "除却直前の減価償却累計額",
+        "value": "360,000円"
+      },
+      {
+        "item": "処分費用",
+        "value": "0円"
+      },
+      {
+        "item": "費用の支払方法",
+        "value": "なし"
+      }
+    ],
+    "answer": {
+      "debit": [
+        {
+          "account": "備品減価償却累計額",
+          "amount": 360000
+        }
+      ],
+      "credit": [
+        {
+          "account": "備品",
+          "amount": 360000
+        }
+      ]
+    },
+    "explanation": "帳簿価額は360,000−360,000＝0円。処分費用も収入もないため損益は生じない。備品と備品減価償却累計額だけを取り消す。0円の損失勘定を入力する必要はない。",
+    "type": "journal",
+    "learningRole": "transfer",
+    "examReadiness": "NOT_APPROVED",
+    "scopeReview": "PRELIMINARY_SCOPE_COMPATIBLE",
+    "storyModeAllowed": false,
+    "afterExamOnly": true,
+    "difficulty": 2,
+    "variantGroup": "固定資産の除却費用",
+    "mission": "模試終了後、記帳の根拠を確認する。",
+    "workResult": "償却済みの備品の除却記録が整った。費用がないのに損失を計上する誤りも防げた。",
+    "nextHook": "答案を見直し、判断の根拠を確認しよう。",
+    "curriculumPrerequisites": [
+      "FY27-DISPOSAL-002",
+      "FY27-DISPOSAL-003"
+    ],
+    "knowledgeLinks": {
+      "prerequisite": [
+        "FY27-DISPOSAL-002",
+        "FY27-DISPOSAL-003"
+      ],
+      "related": [],
+      "nextConcept": []
+    },
+    "hintStages": [],
+    "semantic": {
+      "questionId": "FY27-X-DISP-02",
+      "visibleInputs": [
+        "question",
+        "materials"
+      ],
+      "dependencies": []
+    }
+  },
+  {
+    "id": "FY27-X-DB-01",
+    "category": "定率法",
+    "chapter": 10,
+    "question": "次の備品について、定率法・間接法で当期の減価償却を計上する。決算整理仕訳を行いなさい。",
+    "materials": [
+      {
+        "item": "取得原価",
+        "value": "900,000円"
+      },
+      {
+        "item": "期首の減価償却累計額",
+        "value": "540,000円"
+      },
+      {
+        "item": "償却率",
+        "value": "20％"
+      },
+      {
+        "item": "当期の償却月数",
+        "value": "12か月"
+      },
+      {
+        "item": "端数処理",
+        "value": "端数なしの条件"
+      }
+    ],
+    "answer": {
+      "debit": [
+        {
+          "account": "減価償却費",
+          "amount": 72000
+        }
+      ],
+      "credit": [
+        {
+          "account": "備品減価償却累計額",
+          "amount": 72000
+        }
+      ]
+    },
+    "explanation": "期首帳簿価額は900,000−540,000＝360,000円。当期の償却額は360,000×20％＝72,000円。減価償却費を借方、備品減価償却累計額を貸方に記入する。取得原価に直接率を掛けない。",
+    "type": "journal",
+    "learningRole": "transfer",
+    "examReadiness": "NOT_APPROVED",
+    "scopeReview": "PRELIMINARY_SCOPE_COMPATIBLE",
+    "storyModeAllowed": false,
+    "afterExamOnly": true,
+    "difficulty": 2,
+    "variantGroup": "定率法",
+    "mission": "模試終了後、記帳の根拠を確認する。",
+    "workResult": "当期の費用と設備の残存帳簿価額を確認できた。決算に使う設備台帳の根拠が整った。",
+    "nextHook": "答案を見直し、判断の根拠を確認しよう。",
+    "curriculumPrerequisites": [
+      "FY27-DB-001",
+      "FY27-DB-002"
+    ],
+    "knowledgeLinks": {
+      "prerequisite": [
+        "FY27-DB-001",
+        "FY27-DB-002"
+      ],
+      "related": [],
+      "nextConcept": []
+    },
+    "hintStages": [],
+    "semantic": {
+      "questionId": "FY27-X-DB-01",
+      "visibleInputs": [
+        "question",
+        "materials"
+      ],
+      "dependencies": []
+    }
+  },
+  {
+    "id": "FY27-X-DB-02",
+    "category": "定率法",
+    "chapter": 10,
+    "question": "前年度の期首に取得した備品について、定率法・間接法で当年度の減価償却を計上する。前年度と当年度はそれぞれ12か月で、追加取得・除却はない。決算整理仕訳を行いなさい。",
+    "materials": [
+      {
+        "item": "取得原価",
+        "value": "750,000円"
+      },
+      {
+        "item": "各年度の償却率",
+        "value": "20％"
+      }
+    ],
+    "answer": {
+      "debit": [
+        {
+          "account": "減価償却費",
+          "amount": 120000
+        }
+      ],
+      "credit": [
+        {
+          "account": "備品減価償却累計額",
+          "amount": 120000
+        }
+      ]
+    },
+    "explanation": "前年度は750,000×20％＝150,000円償却した。年度初めの帳簿価額は750,000−150,000＝600,000円。当年度の償却額は600,000×20％＝120,000円。費用を借方、備品減価償却累計額を貸方に記入する。",
+    "type": "journal",
+    "learningRole": "transfer",
+    "examReadiness": "NOT_APPROVED",
+    "scopeReview": "PRELIMINARY_SCOPE_COMPATIBLE",
+    "storyModeAllowed": false,
+    "afterExamOnly": true,
+    "difficulty": 3,
+    "variantGroup": "定率法",
+    "mission": "模試終了後、記帳の根拠を確認する。",
+    "workResult": "前年度から続く設備の償却記録がつながった。経理責任者に今年度の償却額が減る理由を説明できる。",
+    "nextHook": "答案を見直し、判断の根拠を確認しよう。",
+    "curriculumPrerequisites": [
+      "FY27-DB-001",
+      "FY27-DB-002"
+    ],
+    "knowledgeLinks": {
+      "prerequisite": [
+        "FY27-DB-001",
+        "FY27-DB-002"
+      ],
+      "related": [],
+      "nextConcept": []
+    },
+    "hintStages": [],
+    "semantic": {
+      "questionId": "FY27-X-DB-02",
+      "visibleInputs": [
+        "question",
+        "materials"
+      ],
+      "dependencies": []
+    }
+  }
+];
+  // Exact canonical JSON; reject non-JSON values rather than silently dropping them.
+  const canonicalDraft = value => {
+    if (value === null || typeof value === 'string' || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) return JSON.stringify(value);
+    if (Array.isArray(value)) {
+      if (Object.keys(value).length !== value.length || value.some((_,i) => !Object.hasOwn(value,i))) throw Error('non-JSON array');
+      return '[' + value.map(canonicalDraft).join(',') + ']';
+    }
+    if (value && typeof value === 'object' && Object.prototype.toString.call(value) === '[object Object]') return '{' + Object.keys(value).sort().map(k => JSON.stringify(k)+':'+canonicalDraft(value[k])).join(',') + '}';
+    throw Error('non-JSON draft');
+  };
+  const requireFact = (condition,message) => { if (!condition) throw Error(message || 'invalid visible facts'); };
+  requireFact.equal = (a,b) => requireFact(a===b,'visible fact mismatch');
+  const visibleDerivation = (() => {
+    const assert = requireFact;
+    const row=(account,amount)=>({account,amount});const journal=(debit,credit)=>({debit,credit});
+    // Reads only visible question and materials. Never reads ID, source, answer, explanation or replacement metadata.
+    function deriveVisible({question,materials,table}){
+     assert(typeof question==='string'&&Array.isArray(materials)&&materials.length>0);const m=materials;const sum=(a)=>a.reduce((x,y)=>x+y.金額,0);const a=(i)=>m[i].金額;
+     if(question.includes('小口現金係に')&&question.includes('前渡しした')){assert.equal(m.length,1);assert.equal(m[0].取引,'現金前渡し');return journal([row('小口現金',a(0))],[row('現金',a(0))]);}
+     if(question.includes('支払時には記帳していない')){assert(question.includes('手元現金から同額'));assert.equal(m.length,3);return journal(m.map(v=>row(v.科目,v.金額)),[row('現金',sum(m))]);}
+     if(question.includes('三分法')&&question.includes('振り込んだ')){assert.equal(m[0].取引,'商品仕入');assert(a(1)>=a(0));return journal([row('仕入',a(0))],[row('普通預金',a(0))]);}
+     if(question.includes('発生記録')){assert.equal(m.length,1);const p=m[0].取引.split('から');assert.equal(p.length,2);const before=p[0],after=p[1].replace(/へ$/,'');if(before==='売掛金'&&after==='電子記録債権')return journal([row(after,a(0))],[row(before,a(0))]);if(before==='買掛金'&&after==='電子記録債務')return journal([row(before,a(0))],[row(after,a(0))]);throw Error('unsupported transfer');}
+     if(question.includes('決済され普通預金に入金')){assert.equal(m.length,2);assert.equal(m[0].取引,'電子記録債権決済入金');assert.equal(m[1].取引,'電子記録債務決済出金');return journal([row('普通預金',a(0)),row('電子記録債務',a(1))],[row('電子記録債権',a(0)),row('普通預金',a(1))]);}
+     if(question.includes('対象取引先の当月取引')){const name=question.split('の')[0],filtered=m.filter(r=>r.取引先===name);const inc=new Set(['掛売上','掛仕入']),dec=new Set(['売掛金回収','買掛金支払','売上返品','仕入返品']);const start=filtered.find(r=>r.取引==='期首残高').金額,transactions=filtered.filter(r=>r.取引!=='期首残高');assert(transactions.every(r=>inc.has(r.取引)||dec.has(r.取引)));const increase=sum(transactions.filter(r=>inc.has(r.取引))),decrease=sum(transactions.filter(r=>dec.has(r.取引)));return {cells:{lastDate:transactions.at(-1).日付,increase,decrease,ending:start+increase-decrease}};}
+     if(question.includes('相手勘定は勘定科目名')){const rules={'売掛金の振込回収':['売掛金','入金'],'買掛金の振込支払':['買掛金','出金'],'普通預金から当座預金へ振替':['普通預金','入金'],'現金売上':['売上','入金'],'通信費を現金支払':['通信費','出金'],'消耗品費を現金支払':['消耗品費','出金']};assert.equal(m[0].取引,'期首残高');let balance=a(0);const cells={};for(const [i,r] of m.slice(1).entries()){const [account,direction]=rules[r.取引];const n=i+1;balance+=direction==='入金'?r.金額:-r.金額;Object.assign(cells,{['date'+n]:r.日付,['account'+n]:account,['direction'+n]:direction,['amount'+n]:r.金額,['balance'+n]:balance});}cells.ending=balance;return {cells};}
+     const v=Object.fromEntries(m.map(r=>[r.項目,r.金額??Number(String(r.数量??r.割合).replace(/[個％]$/u,''))]));assert.equal(Object.keys(v).length,m.length);
+     // Use an independent general ledger: signed balance (debit +, credit -) and postings.
+     const ledger={};const post=(d,c,n)=>{assert(Number.isSafeInteger(n)&&n>=0);ledger[d]=(ledger[d]||0)+n;ledger[c]=(ledger[c]||0)-n;};const bal=k=>ledger[k]||0;
+     if(question.includes('販売のつど売上原価')){const price=v['商品単価'],opening=v['期首商品数量'],purchase=v['仕入数量（普通預金支払）'],sale=v['販売数量（掛け）'];assert(sale<=opening+purchase);post('普通預金','資本金',v['期首普通預金']);post('商品','資本金',opening*price);assert.equal(-bal('資本金'),v['期首資本金']);post('商品','普通預金',purchase*price);post('売掛金','売上',sale*v['販売単価']);post('売上原価','商品',sale*price);post('支払家賃','普通預金',v['支払家賃（普通預金支払）']);const profit=-bal('売上')-bal('売上原価')-bal('支払家賃');const assets=bal('普通預金')+bal('商品')+bal('売掛金');assert.equal(Object.values(ledger).reduce((x,y)=>x+y,0),0);assert.equal(assets,-bal('資本金')+profit);return {cells:{sales:-bal('売上'),cost:bal('売上原価'),inventory:bal('商品'),bank:bal('普通預金'),receivable:bal('売掛金'),profit,assets,equity:-bal('資本金')+profit}};}
+     if(question.includes('備品Aは期首に廃棄')){post('普通預金','資本金',v['期首普通預金']);post('備品A','資本金',v.A取得原価);post('資本金','累計額A',v.A期首累計額);post('備品B','資本金',v.B取得原価);post('資本金','累計額B',v.B期首累計額);assert.equal(-bal('資本金'),v['期首資本金']);post('累計額A','備品A',v.A期首累計額);post('除却損','備品A',bal('備品A'));post('除却損','普通預金',v.A処分費用);post('減価償却費','累計額B',(bal('備品B')+bal('累計額B'))*v.B定率法償却率/100);assert.equal(bal('備品A'),0);assert.equal(bal('累計額A'),0);const book=bal('備品B')+bal('累計額B'),netLoss=bal('除却損')+bal('減価償却費'),assets=bal('普通預金')+book;assert.equal(assets,-bal('資本金')-netLoss);assert.equal(Object.values(ledger).reduce((x,y)=>x+y,0),0);return {cells:{loss:bal('除却損'),depreciation:bal('減価償却費'),cost:bal('備品B'),accumulated:-bal('累計額B'),book,bank:bal('普通預金'),netLoss,assets,equity:-bal('資本金')-netLoss}};}
+     throw Error('unsupported format');
+    }
+    const deriveReplacement=deriveVisible;
+    function deriveOriginal(q){const v=Object.fromEntries(q.materials.map(x=>[x.item,x.value]));assert.equal(Object.keys(v).length,q.materials.length);const n=(key,suffix)=>{const raw=v[key];assert(typeof raw==='string'&&raw.endsWith(suffix),key);const s=raw.slice(0,-suffix.length).replaceAll(',','');assert(/^\d+(?:\.\d+)?$/.test(s),key);return Number(s)};const pay=(which)=>v['決済方法']==='掛け'?(which==='sale'?'売掛金':'買掛金'):v['決済方法'];let d,c;
+     if('販売数量' in v){assert(q.question.includes('販売時'));let u=n('販売数量','個'),sale=u*n('1個当たり売価','円'),cost=u*n('1個当たり原価','円');d=[row(pay('sale'),sale),row('売上原価',cost)];c=[row('売上',sale),row('商品',cost)]}
+     else if('仕入数量' in v){assert(q.question.includes('仕入時'));let cost=n('仕入数量','個')*n('1個当たり仕入原価','円');d=[row('商品',cost)];c=[row(pay('purchase'),cost)]}
+     else if('除却直前の減価償却累計額' in v){assert(q.question.includes('廃棄・除却'));let a=n('取得原価','円'),b=n('除却直前の減価償却累計額','円'),e=n('処分費用','円');d=[row('備品減価償却累計額',b),row('固定資産除却損',a-b+e)];c=[row('備品',a),...(e?[row(v['費用の支払方法'],e)]:[])]}
+     else {assert(q.question.includes('定率法'));let a=n('取得原価','円'),expense;if('各年度の償却率' in v){let rate=n('各年度の償却率','％')/100;expense=(a-a*rate)*rate}else{let b=n('期首の減価償却累計額','円'),rate=n('償却率','％')/100;expense=(a-b)*rate*n('当期の償却月数','か月')/12}if(v['端数処理']==='円未満切捨て')expense=Math.floor(expense+1e-8);else{assert(Math.abs(expense-Math.round(expense))<1e-8);expense=Math.round(expense)}d=[row('減価償却費',expense)];c=[row('備品減価償却累計額',expense)]}
+     return {debit:d.filter(r=>r.amount!==0),credit:c.filter(r=>r.amount!==0)};
+    }
+    return { original:deriveOriginal, replacement:deriveReplacement };
+  })();
+  const verifiedDrafts = new WeakMap();
+  const deepFreeze = value => {
+    if (value && typeof value === 'object') { Object.values(value).forEach(deepFreeze); Object.freeze(value); }
+    return value;
+  };
+  function inspectAuthorityDraft(id) {
+    if (!Object.hasOwn(fixedAuthority,id)) return null;
+    const exam = examDrafts.find(q=>q.id===id);
+    return exam ? clone(exam) : inspectEditorialDraft(id)?.question || null;
+  }
+  async function verifyAuthorityDraft(year, question) {
+    // Take a canonical snapshot before the async hash to close the mutation window.
+    // A caller cannot add admissions or change the frozen expected digest.
+    try {
+      if (year !== 'FY2027' || !question || !Object.hasOwn(fixedAuthority,question.id) || !root.crypto?.subtle) return null;
+      const record = fixedAuthority[question.id], serialized = canonicalDraft(question);
+      const snapshot = JSON.parse(serialized);
+      const hash = [...new Uint8Array(await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(serialized)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+      if (hash !== record.sha256 || snapshot.examReadiness !== 'NOT_APPROVED') return null;
+      const result = visibleDerivation[record.format]({question:snapshot.question,materials:snapshot.materials,table:snapshot.table});
+      if (canonicalDraft(result) !== canonicalDraft(snapshot.answer)) return null;
+      deepFreeze(snapshot);
+      verifiedDrafts.set(snapshot,record.contentVersion);
+      return Object.freeze({status:'VERIFIED_DRAFT_NOT_APPROVED',year,usage:record.usage,contentVersion:record.contentVersion,question:snapshot});
+    } catch { return null; }
+  }
+  // Only immutable snapshots issued by the verifier can carry this identity.
+  function verifiedDraftIdentity(question) { return question && typeof question === 'object' ? verifiedDrafts.get(question) || null : null; }
   // No caller-supplied approval list, URL, clock or saved flag can activate FY2027.
   // Historical validation remains bound to the year of the original session.
   const registry = Object.freeze({
@@ -460,6 +1174,8 @@
     inspectCandidate(id) { return Object.hasOwn(candidate,id) ? clone(candidate[id]) : null; },
     candidateIds() { return Object.keys(candidate); },
     inspectEditorialDraft,
+    authorityDraftIds() { return Object.keys(fixedAuthority); },
+    inspectAuthorityDraft, verifyAuthorityDraft, verifiedDraftIdentity,
     identity(id) { return Object.hasOwn(records,id) ? clone(records[id]) : null; },
     officialFY2027Ids() { return []; }
   });

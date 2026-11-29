@@ -85,8 +85,16 @@
         : keys.every(key => Object.hasOwn(session,key) && session[key] === EXAM_PROFILE_2026[key]);
     }
     static currentContentVersions(questions = {}, revision = CONTENT_REVISION) {
-      return Object.fromEntries(Object.entries(CONTENT_IDENTITIES).filter(([id, spec]) =>
+      const legacyVersions = Object.fromEntries(Object.entries(CONTENT_IDENTITIES).filter(([id, spec]) =>
         (revision >= (spec.sinceRevision || (spec.legacy ? 5 : 1))) && questions[id]?.category === spec.category && questions[id]?.type === spec.type).map(([id, spec]) => [id, spec.identity]));
+      // Future-year draft identities are accepted only from immutable verified snapshots,
+      // never from a caller-supplied version string. FY2027 remains inactive.
+      if (revision >= CONTENT_REVISION) for (const [id, question] of Object.entries(questions)) {
+        if (!id.startsWith('FY27-') || question?.id !== id) continue;
+        const identity = root.CurriculumRegistry?.verifiedDraftIdentity?.(question);
+        if (identity) legacyVersions[id] = identity;
+      }
+      return legacyVersions;
     }
     static validContentMetadata(value, questions = {}) {
       const plain = item => item && typeof item === 'object' && !Array.isArray(item);
