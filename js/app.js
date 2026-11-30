@@ -8,6 +8,23 @@
         return { mode: params.get('mode'), questionId: params.get('question') };
       } catch (_) { return {}; }
     },
+    requestedYear(search = root.location?.search || '') {
+      try { return new URLSearchParams(search).get('year') ?? 'FY2026'; } catch (_) { return null; }
+    },
+    approvedCurriculum() {
+      const year=this.requestedYear();
+      if(!['FY2026','FY2027'].includes(year)) return null;
+      const catalog=root.CurriculumRegistry?.active(year);
+      // Do not interpret a failed/unapproved future year as the old year.
+      return catalog && (catalog.year===year || (year==='FY2026' && catalog.year===undefined)) ? catalog : null;
+    },
+    showUnavailableYear() {
+      const warning=document.getElementById('storage-warning');
+      if(!warning) return;
+      warning.textContent=this.requestedYear()==='FY2027'?'2027年度の教材は準備中です。学習を開始せず、保存済みの記録は変更していません。':'指定された年度の教材を利用できません。学習を開始していません。';
+      if(document.createElement && warning.append){const link=document.createElement('a');link.href='?year=FY2026';link.textContent=' 2026年度で学習する';warning.append(link);}
+      warning.hidden=false;
+    },
     newerRelease(release) {
       const current=shellRelease?.match(/^(\d{8})-(\d+)$/),offered=release?.match(/^(\d{8})-(\d+)$/);
       return Boolean(current&&offered&&Number.isSafeInteger(Number(offered[2]))&&
@@ -132,28 +149,30 @@
         notice('保存データを安全に確認できません。このサイトのほかのタブを閉じ、オンラインで開き直してください。対応するブラウザとHTTPSの学習ページが必要です。');
         finish(false);
       };
+      if(!this.approvedCurriculum()){this.showUnavailableYear();finish(false);return this.ready;}
       if (!root.navigator?.locks?.request) { unavailable(); return this.ready; }
       notice('別のタブで学習中の場合は、そのタブを閉じてください。保存データを引き継いで開始します。');
       try {
         this.storageLock = root.navigator.locks.request('boki-rpg-saved-learning', {mode:'exclusive'}, async () => {
           if (ownership.closed) return;
+          if(!this.approvedCurriculum()){this.showUnavailableYear();finish(false);return;}
           await this.waitForStorageClients(notice);
           if (ownership.closed) return;
+          if(!this.approvedCurriculum()){this.showUnavailableYear();finish(false);return;}
           this.storageMigrationSnapshot=root.AppController.captureStorageNamespace();
           if(this.storageMigrationSnapshot.kind==='legacy')await this.waitForStorageClients(notice);
           if (ownership.closed) return;
           ownership.active=true;
           if (warning) { warning.textContent=originalWarning; warning.hidden=true; }
-          try { this.start(); finish(true); await lifetime; }
+          try { if(this.start()===false){finish(false);return;} finish(true); await lifetime; }
           finally { ownership.active=false; }
         }).catch(unavailable);
       } catch (_) { unavailable(); }
       return this.ready;
     },
     start() {
-      const requested=(()=>{try{return new URLSearchParams(root.location?.search||'').get('year');}catch(_){return null;}})();
-      const curriculum = root.CurriculumRegistry?.active(requested==='FY2027'?'FY2027':'FY2026')||root.CurriculumRegistry?.active('FY2026');
-      if (!curriculum) throw new Error('Approved curriculum unavailable');
+      const curriculum=this.approvedCurriculum();
+      if(!curriculum){this.showUnavailableYear();return false;}
       this.controller = new root.AppController(document, curriculum.questions, curriculum.examPool, curriculum.year); this.controller.init(this.initialRoute());
       this.setupInstallPrompt();
       if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' }).then(registration => {
