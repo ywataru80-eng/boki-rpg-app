@@ -160,6 +160,7 @@
             !Number.isFinite(ratio) || ratio < 0 || ratio > 1) throw new TypeError('Invalid exam score');
         return ratio * weight;
       });
+      if (weights.reduce((sum, weight) => sum + weight, 0) !== 100) throw new TypeError('Invalid exam score total');
       const points = Math.round(raw.reduce((sum, score) => sum + score, 0));
       const displayed = raw.map(Math.floor);
       let remaining = points - displayed.reduce((sum, score) => sum + score, 0);
@@ -243,7 +244,7 @@
     }
     renderNarrativeResolution(question, resolved = false) {
       const mode = this.model?.state?.mode;
-      if (mode !== 'story') {
+      if (mode !== 'story' || Controller.prototype.isAnnualExamOnly.call(this,question?.id)) {
         this.view?.renderNarrativeResult?.([], { mode:mode || 'training', resolved:false, epilogueFacts:[] });
         return false;
       }
@@ -643,7 +644,7 @@
       if (!model.key || !rpg.key) return operation() !== false;
       const storage = model.storage;
       if (!root.ProgressModel.validateBackupState(model.state,this.questions,model.examPool)) return false;
-      if (!storage || storage !== rpg.storage || model.storageWriteBlocked || (storageSessions.has(storage)&&!storageSessions.get(storage).active()) ||
+      if (!storage || storage !== rpg.storage || model.storageWriteBlocked || rpg.storageWriteBlocked || (storageSessions.has(storage)&&!storageSessions.get(storage).active()) ||
           !Controller.recoverAnswerTransaction(storage,model.key,rpg.key)) return false;
       const progress = io.storageRead(storage,model.key), character = io.storageRead(storage,rpg.key);
       if (!progress.ok || !character.ok) return false;
@@ -684,7 +685,7 @@
       this.document.querySelector('.mode-nav').hidden = false; this.renderModes(); this.showMode('story'); return true;
     }
     openRelated(id) {
-      if (!this.questions[id] || this.examCandidateIds().includes(id) || this.questions[id].learningRole === 'review') return false;
+      if (!this.questions[id] || Controller.prototype.isAnnualExamOnly.call(this,id) || this.examCandidateIds().includes(id) || this.questions[id].learningRole === 'review') return false;
       this.model.state.mode = 'training'; this.model.save(); this.renderModes(); this.start(id); return true;
     }
     openExamPrerequisite(id) {
@@ -781,6 +782,7 @@
       return session;
     }
     buildExamIds() {
+      if (this.year === 'FY2027') return []; // No approved FY2027 exam profile yet.
       const quota = { journal: 5, ledger: 2, trial_balance: 2, correction: 2, worksheet: 2, financial_statement: 1, comprehensive: 1 };
       const attempt = Number(this.model.state.examAttempt || 0);
       const semanticAudit = this.semanticAudit || root.validateSemanticQuestionData(this.questions);
@@ -800,18 +802,24 @@
       return contract.filter(id => !seen.has(id) && seen.add(id) && this.questions[id]?.learningRole === 'transfer');
     }
     examPrerequisiteIds() {
-      return [...new Set(this.examCandidateIds().flatMap(id => this.questions[id].curriculumPrerequisites || []))]
+      return [...new Set(this.examCandidateIds().flatMap(id => root.CurriculumRegistry?.navigationFor?.(this.questions[id])?.prerequisites ?? this.questions[id].curriculumPrerequisites ?? []))]
         .filter(id => this.questions[id] && ['core', 'drill'].includes(this.questions[id].learningRole));
     }
     unmetExamPrerequisites() {
       const correct = new Set(this.model.verifiedCorrectIds?.() || this.model.state.correctIds || []);
       return this.examPrerequisiteIds().filter(id => !correct.has(id));
     }
+    // FY2027 exam-only content must never enter a learning route, even when
+    // the mock pool is absent or an old save names that question directly.
+    isAnnualExamOnly(id) {
+      const q = this.questions?.[id];
+      return this.year === 'FY2027' && Boolean(q && root.CurriculumRegistry?.isExamOnly?.(id));
+    }
     learningIds() {
       const exam = new Set(this.examCandidateIds());
       const roleOrder = { core:0, drill:1, reinforcement:2, transfer:3 };
       return this.ids.map((id, index) => ({ id, index }))
-        .filter(({ id }) => this.questions[id].learningRole !== 'review' && !exam.has(id))
+        .filter(({ id }) => this.questions[id].learningRole !== 'review' && !exam.has(id) && !Controller.prototype.isAnnualExamOnly.call(this,id))
         // Keep the authored chapter sequence while making the Core -> Drill
         // progression deterministic within a chapter. Transfer-only assessment
         // variants remain isolated by the explicit exam contract above.
@@ -824,10 +832,10 @@
       return this.learningIds().map((id, index) => ({ id, index })).sort((left, right) => {
         const a = this.questions[left.id]; const b = this.questions[right.id];
         return a.chapter - b.chapter || flow[a.type] - flow[b.type] || left.index - right.index;
-      }).map(item => item.id);
+      }).map(item => item.id).filter(id=>this.year!=='FY2027' || root.CurriculumRegistry?.navigationFor?.(this.questions[id])?.usage!=='supplemental-draft');
     }
     reviewIds() {
-      const due = this.model.dueReviewIds();
+      const due = this.model.dueReviewIds().filter(id => !Controller.prototype.isAnnualExamOnly.call(this,id));
       this.reviewMappings = new Map();
       if (due.length) return due.map(sourceId => {
         const source = this.questions[sourceId];
@@ -835,7 +843,7 @@
         const existing = this.model.state.reviewAssignments?.[sourceId];
         const scheduledIds = new Set(Object.keys(this.model.state.reviewSchedule));
         const assignedIds = new Set(Object.values(this.model.state.reviewAssignments || {}).filter(item => item?.status === 'assigned' && item.sourceQuestionId !== sourceId).map(item => item.reviewQuestionId));
-        const variants = (this.ids || Object.keys(this.questions)).filter(id => this.questions[id].category === source.category && this.questions[id].learningRole === 'review')
+        const variants = (this.ids || Object.keys(this.questions)).filter(id => this.questions[id].category === source.category && this.questions[id].learningRole === 'review' && !Controller.prototype.isAnnualExamOnly.call(this,id))
           .filter(id => id !== sourceId && !scheduledIds.has(id) && !assignedIds.has(id) && !this.reviewMappings.has(id));
         const persistedIsSafe = existing && existing.status === 'assigned' && existing.stage === stage && existing.dueAt === this.model.state.reviewSchedule[sourceId]?.dueAt &&
           (existing.reviewQuestionId === sourceId || variants.includes(existing.reviewQuestionId));
@@ -989,7 +997,7 @@
     resetFilters() { this.clearOrdinaryFilters(); this.renderModes(); }
     rpgMission(now = Date.now()) {
       if (!Number.isFinite(now) || now < 0) return null;
-      const dueIds = this.model.dueReviewIds(now);
+      const dueIds = this.model.dueReviewIds(now).filter(id => !Controller.prototype.isAnnualExamOnly.call(this,id));
       const missionDetails = id => {
         const question = this.questions[id];
         if (!question) return null;
@@ -1271,7 +1279,7 @@
       );
       container.append(heading);
 
-      const dueIds = this.model.dueReviewIds(now);
+      const dueIds = this.model.dueReviewIds(now).filter(id => !Controller.prototype.isAnnualExamOnly.call(this,id));
       if (dueIds.length) {
         const first = this.questions[dueIds[0]];
         const card = make('article', 'study-recommendation-card due-review');
@@ -1326,7 +1334,7 @@
       container.append(list);
       return true;
     }
-    visibleIdsForMode(ids, mode) { return mode === 'exam' ? [...ids] : this.filteredIds(ids); }
+    visibleIdsForMode(ids, mode) { return mode === 'exam' ? [...ids] : this.filteredIds(ids.filter(id => !Controller.prototype.isAnnualExamOnly.call(this,id))); }
     renderModes() {
       const render = (id, ids, mode) => { const filtered = this.visibleIdsForMode(ids, mode); const list = this.document.getElementById(id); list.replaceChildren(...filtered.map(qid => { const button = this.document.createElement('button'); button.type = 'button'; button.dataset.action = 'start'; button.dataset.questionId = qid; if (mode !== 'exam') button.dataset.startFresh = 'true'; const mistakes = this.model.state.mistakeCounts[qid] || 0; const hasDraft = Boolean(this.model.state.drafts?.[qid]); button.textContent = `${qid}｜${this.questions[qid].category}${mistakes ? `｜誤答 ${mistakes}回${this.model.isUnverified?.('mistakeCounts',qid) ? '（旧記録・未検証）' : ''}` : ''}${mode !== 'exam' && hasDraft ? '｜保存入力あり・最初から' : ''}`; return button; })); return filtered.length; };
       const storyIds = this.storyIds();
@@ -1431,7 +1439,11 @@
         onConfirm:() => this.start(id)
       });
     }
-    start(id, options = {}) { if (!this.questions[id] || (this.model.state.mode === 'exam' && !this.modeIds().includes(id))) return; if (options.fresh === true) this.model.clearDraft?.(id); this.resetCalculator(); this.submitting = false; this.learningFlow = this.model.state.mode === 'exam' ? null : { questionId:id, phase:'I', hintStage:0, retryCount:0, nextConsumed:false, gameOverPending:false, gameOverDispatched:false }; this.currentId = id; this.learningObservationNumber = this.model.nextLearningObservation?.(id); this.questionStartedAt = Date.now(); this.reviewSourceId = this.model.state.mode === 'review' ? (this.reviewMappings.get(id)?.sourceQuestionId || (this.model.dueReviewIds().includes(id) ? id : null)) : null; const alreadySaved = this.model.state.mode === 'exam' && options.persistedExamSession && options.persistedExamSession === this.model.state.examSession && options.fresh !== true && this.model.state.currentQuestionId === id; this.model.state.currentQuestionId = id; if (!alreadySaved) this.model.save(); this.view.resetLearningSurfaces?.(); this.view.storyDecisionRenderedForQuestionId = null; this.view.storyDecisionPreviousBox = null; this.view.storyDecisionEligible = this.model.state.mode === 'story' && !(this.model.state.answeredIds || []).includes(id); this.view.renderQuestion(this.questions[id], this.model.state.drafts[id], this.model.state.mode); this.view.setAnswerMode?.('initial'); this.view.show('view-question'); this.document.getElementById('question-filters').hidden = true; this.document.getElementById?.('q-text')?.focus(); const status = this.document.getElementById('save-status'); if (status && this.model.isUnverified?.('drafts',id)) status.textContent = '旧版の未検証の途中入力です。編集でき、回答時に内容を確認します。'; if (status && this.reviewSourceId && this.model.isUnverified?.('reviewSchedule',this.reviewSourceId)) status.textContent = '旧版の復習予定は未検証です。今回の回答から予定を再評価します。過去の復習段階の達成や追加報酬は確定しません。'; }
+    start(id, options = {}) { if (Controller.prototype.isAnnualExamOnly.call(this,id)) {
+      const session = this.model.state.examSession;
+      if (this.model.state.mode !== 'exam' || !session || !this.model.validExamSession?.(session) || !session.ids.includes(id)) return false;
+      }
+      if (!this.questions[id] || (this.model.state.mode === 'exam' && !this.modeIds().includes(id))) return; if (options.fresh === true) this.model.clearDraft?.(id); this.resetCalculator(); this.submitting = false; this.learningFlow = this.model.state.mode === 'exam' ? null : { questionId:id, phase:'I', hintStage:0, retryCount:0, nextConsumed:false, gameOverPending:false, gameOverDispatched:false }; this.currentId = id; this.learningObservationNumber = this.model.nextLearningObservation?.(id); this.questionStartedAt = Date.now(); this.reviewSourceId = this.model.state.mode === 'review' ? (this.reviewMappings.get(id)?.sourceQuestionId || (this.model.dueReviewIds().includes(id) ? id : null)) : null; const alreadySaved = this.model.state.mode === 'exam' && options.persistedExamSession && options.persistedExamSession === this.model.state.examSession && options.fresh !== true && this.model.state.currentQuestionId === id; this.model.state.currentQuestionId = id; if (!alreadySaved) this.model.save(); this.view.resetLearningSurfaces?.(); this.view.storyDecisionRenderedForQuestionId = null; this.view.storyDecisionPreviousBox = null; this.view.storyDecisionEligible = this.model.state.mode === 'story' && !(this.model.state.answeredIds || []).includes(id); this.view.renderQuestion(this.questions[id], this.model.state.drafts[id], this.model.state.mode); this.view.setAnswerMode?.('initial'); this.view.show('view-question'); this.document.getElementById('question-filters').hidden = true; this.document.getElementById?.('q-text')?.focus(); const status = this.document.getElementById('save-status'); if (status && this.model.isUnverified?.('drafts',id)) status.textContent = '旧版の未検証の途中入力です。編集でき、回答時に内容を確認します。'; if (status && this.reviewSourceId && this.model.isUnverified?.('reviewSchedule',this.reviewSourceId)) status.textContent = '旧版の復習予定は未検証です。今回の回答から予定を再評価します。過去の復習段階の達成や追加報酬は確定しません。'; }
     saveDraft(message) {
       if (!this.currentId) return false;
       if (this.model.state.mode !== 'exam' && ['W','R'].includes(this.learningFlow?.phase)) {
@@ -1443,6 +1455,7 @@
     }
     submit() {
       if (this.submitting || !this.currentId || !this.questions[this.currentId]) return;
+      if (Controller.prototype.isAnnualExamOnly.call(this,this.currentId)) return false;
       if (this.model.state.mode === 'exam' && this.isExamExpired()) { const session = this.model.state.examSession; if (session) session.status = 'EXPIRED'; this.model.refreshEvidenceIntegrity?.(); this.finishExam(true); return; }
       if (this.model.state.mode !== 'exam' && !['I','R'].includes(this.learningFlow?.phase)) return false;
       const question = this.questions[this.currentId]; const answer = this.view.readAnswer(question);
@@ -1551,7 +1564,7 @@
       return `「${evidence}」を根拠に、①条件と数値を拾う ②${procedure}する ③自分の入力を問題文へ戻って検算しましょう。`;
     }
     showHint(stage) {
-      const flow = this.learningFlow; if (!flow || flow.phase !== 'I' || this.model?.state?.mode === 'exam' || !Number.isInteger(stage) || stage < 1 || stage > 2 || stage > flow.hintStage + 1 || !this.questions[this.currentId]) return false;
+      const flow = this.learningFlow; if (!flow || flow.phase !== 'I' || this.model?.state?.mode === 'exam' || !Number.isInteger(stage) || stage < 1 || stage > 2 || stage > flow.hintStage + 1 || !this.questions[this.currentId] || Controller.prototype.isAnnualExamOnly.call(this,this.currentId)) return false;
       const context = this.hintContext(this.questions[this.currentId], stage); flow.hintStage = stage;
       const question = this.questions[this.currentId];
       // Only the current year's active learning record can provide authored hints.
@@ -1606,7 +1619,7 @@
       if (this.model.state.mode === 'exam' && !this.model.state.examSession) return this.leaveExamResult('story');
       if (this.model.state.mode === 'review') { const due = this.modeIds(); if (due.length) return this.start(due.find(id => id !== this.currentId) || due[0]); this.renderModes(); return this.showMode('review'); }
       // Keep the authored Story path ordered; adaptive practice remains available in Training.
-      if (this.model.state.mode !== 'exam' && this.model.state.mode !== 'story') { const concept = this.questions[this.currentId]?.category; const adaptive = concept && this.model.recommendedIds(concept).find(id => id !== this.currentId && !this.model.state.answeredIds.includes(id) && !this.model.state.reviewSchedule[id]); if (adaptive) return this.start(adaptive); }
+      if (this.model.state.mode !== 'exam' && this.model.state.mode !== 'story') { const concept = this.questions[this.currentId]?.category; const adaptive = concept && this.model.recommendedIds(concept).find(id => id !== this.currentId && !Controller.prototype.isAnnualExamOnly.call(this,id) && !this.model.state.answeredIds.includes(id) && !this.model.state.reviewSchedule[id]); if (adaptive) return this.start(adaptive); }
       const ids = this.modeIds(); const next = ids[ids.indexOf(this.currentId) + 1];
       if (next) this.start(next); else { this.renderModes(); this.showMode(this.model.state.mode); }
       return true;

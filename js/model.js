@@ -76,6 +76,26 @@
   });
   const FIXED_ASSET_SCHEMA_REVISION_2_IDS = new Set(['L005','L010','L015','L020','L025','L030','L033','L040']);
   class ProgressModel {
+    // FY2027 independent assessment items have a separate future exam path.
+    // Until that profile exists, never write these items into learning evidence.
+    static isAnnualExamOnly(questions, id) {
+      return Boolean(questions?.[id] && root.CurriculumRegistry?.isExamOnly?.(id));
+    }
+    static annualLearningStateAllowed(state, questions) {
+      const blocked = id => ProgressModel.isAnnualExamOnly(questions,id);
+      if (!state || typeof state !== 'object') return false;
+      for (const key of ['answeredIds','correctIds','incorrectIds','contentRecheckIds'])
+        if (Array.isArray(state[key]) && state[key].some(blocked)) return false;
+      for (const key of ['mistakeCounts','reviewSchedule','questionStats','drafts'])
+        if (Object.keys(state[key] || {}).some(blocked)) return false;
+      if (Object.entries(state.reviewAssignments || {}).some(([id,row]) => blocked(id) || blocked(row?.reviewQuestionId))) return false;
+      if (Object.keys(state.learningEffectiveness?.questions || {}).some(blocked)) return false;
+      if (Array.isArray(state.attempts) && state.attempts.some(row => blocked(row?.questionId || row?.id))) return false;
+      if (blocked(state.currentQuestionId) || blocked(state.placement?.startQuestionId)) return false;
+      if (state.learningContinuityState?.today?.questionIds?.some?.(blocked) || Object.values(state.learningDayHistory || {}).some(row => row?.questionIds?.some?.(blocked))) return false;
+      return true;
+    }
+    isAnnualExamOnly(id) { return ProgressModel.isAnnualExamOnly(this.questions,id); }
     static examProfile2026() { return {...EXAM_PROFILE_2026}; }
     static validExamProfile(session) {
       if (!session || typeof session !== 'object' || Array.isArray(session)) return false;
@@ -84,13 +104,49 @@
         ? keys.every(key => !(key in session))
         : keys.every(key => Object.hasOwn(session,key) && session[key] === EXAM_PROFILE_2026[key]);
     }
+    static validExamHistoryRow(row, questions = {}, examPool, requireTimestamp = true) {
+      if (!row || typeof row !== 'object' || Array.isArray(row) || !Number.isSafeInteger(row.points) || row.points < 0 || row.points > 100 ||
+          (requireTimestamp && (!Number.isFinite(row.finishedAt) || row.finishedAt < 0)) ||
+          (Object.hasOwn(row,'passed') && row.passed !== (row.points >= 70)) || !ProgressModel.validExamProfile(row)) return false;
+      // Preserve genuine untagged history; it predates profile receipts and
+      // cannot be retrospectively assigned an annual question set.
+      if (!Object.hasOwn(row,'examProfileId')) return true;
+      const ids = typeof row.setSignature === 'string' ? row.setSignature.split('|') : [];
+      if (ids.length !== 15 || new Set(ids).size !== ids.length || ids.slice().sort().join('|') !== row.setSignature ||
+          !Array.isArray(examPool) || ids.some(id => !Object.hasOwn(questions,id) || !examPool.includes(id)) ||
+          !Number.isFinite(row.durationMs) || row.durationMs < 0 || row.durationMs > 3600000 ||
+          !Number.isSafeInteger(row.unansweredCount) || row.unansweredCount < 0 || row.unansweredCount > 15 ||
+          row.passed !== (row.points >= 70) || !row.topicScores || typeof row.topicScores !== 'object' || Array.isArray(row.topicScores)) return false;
+      // Historical tagged receipts retain a sorted set, not the ordered answers.
+      // Every slot of the existing APP15 contract is worth at least five points.
+      // Reject impossible totals and fabricated categories without inventing past
+      // answers or retroactively assuming a new examination profile.
+      if (row.points > 100 - 5 * row.unansweredCount) return false;
+      const categories = new Map();
+      for (const id of ids) {
+        const category = questions[id].category;
+        if (typeof category !== 'string' || !category) return false;
+        categories.set(category,(categories.get(category)||0)+1);
+      }
+      if (Object.keys(row.topicScores).length !== categories.size) return false;
+      let earned = 0, possible = 0;
+      for (const [name,topic] of Object.entries(row.topicScores)) {
+        const count = categories.get(name);
+        if (!count || !topic || !Number.isSafeInteger(topic.earned) || !Number.isSafeInteger(topic.possible) || topic.earned < 0 || topic.possible < count*5 || topic.possible > count*9 || topic.earned > topic.possible) return false;
+        earned += topic.earned; possible += topic.possible;
+      }
+      return earned === row.points && possible === 100;
+    }
+    static examHistoryAllowed(state,questions,examPool) {
+      return state.examHistory === undefined || (Array.isArray(state.examHistory) && state.examHistory.every(row => ProgressModel.validExamHistoryRow(row,questions,examPool)));
+    }
     static currentContentVersions(questions = {}, revision = CONTENT_REVISION) {
       const legacyVersions = Object.fromEntries(Object.entries(CONTENT_IDENTITIES).filter(([id, spec]) =>
         (revision >= (spec.sinceRevision || (spec.legacy ? 5 : 1))) && questions[id]?.category === spec.category && questions[id]?.type === spec.type).map(([id, spec]) => [id, spec.identity]));
       // Future-year draft identities are accepted only from immutable verified snapshots,
       // never from a caller-supplied version string. FY2027 remains inactive.
       if (revision >= CONTENT_REVISION) for (const [id, question] of Object.entries(questions)) {
-        if (!id.startsWith('FY27-') || question?.id !== id) continue;
+        if (question?.id !== id) continue;
         const identity = root.CurriculumRegistry?.verifiedDraftIdentity?.(question);
         if (identity) legacyVersions[id] = identity;
       }
@@ -217,7 +273,7 @@
         (Array.isArray(item) && item.every(safeValue)) || (plain(item) && Object.keys(item).every(key => !dangerousKeys.has(key) && safeValue(item[key])));
       const knownId = id => typeof id === 'string' && Boolean(questions[id]);
       const idList = item => Array.isArray(item) && item.every(knownId);
-      if (!plain(value) || !safeValue(value) || !ProgressModel.validContentMetadata(value, questions)) return false;
+      if (!plain(value) || !safeValue(value) || !ProgressModel.annualLearningStateAllowed(value,questions) || !ProgressModel.examHistoryAllowed(value,questions,examPool) || !ProgressModel.validContentMetadata(value, questions)) return false;
       if (!ProgressModel.validEffectivenessState(value, questions)) return false;
       if (!ProgressModel.validLegacyExamGrades(value, questions)) return false;
       const mandatoryV1Core = ['mode', 'currentQuestionId', 'answeredIds', 'correctIds', 'incorrectIds', 'mistakeCounts', 'reviewSchedule', 'reviewAssignments', 'attempts', 'drafts', 'completed', 'placement', 'examAttempt', 'examSession', 'examHistory', 'lastExamReview'];
@@ -494,6 +550,8 @@
         if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
           // Never overwrite a future or malformed versioned state with defaults.
           if ((Number.isSafeInteger(saved.contentRevision) && saved.contentRevision > CONTENT_REVISION) ||
+              !ProgressModel.annualLearningStateAllowed(saved,this.questions) ||
+              !ProgressModel.examHistoryAllowed(saved,this.questions,this.examPool) ||
               !ProgressModel.validContentMetadata(saved, this.questions) ||
               !ProgressModel.validEffectivenessState(saved, this.questions) ||
               !ProgressModel.validLegacyExamGrades(saved, this.questions) ||
@@ -706,9 +764,9 @@
       const pending = this.state.legacyProvenance?.pending[field];
       return Array.isArray(pending) ? pending.includes(id) : pending === true;
     }
-    verifiedCorrectIds() { return this.state.correctIds.filter(id => !this.isUnverified('correctIds',id)); }
+    verifiedCorrectIds() { return this.state.correctIds.filter(id => !this.isAnnualExamOnly(id) && !this.isUnverified('correctIds',id)); }
     approveDraft(id, answer, now = Date.now()) {
-      if (!this.isUnverified('drafts',id) || !answer || typeof answer !== 'object' || !Number.isFinite(now) || now < 0) return false;
+      if (this.isAnnualExamOnly(id) || !this.isUnverified('drafts',id) || !answer || typeof answer !== 'object' || !Number.isFinite(now) || now < 0) return false;
       const before = cloneContent(this.state), provenance = this.state.legacyProvenance;
       provenance.pending.drafts = provenance.pending.drafts.filter(value => value !== id);
       provenance.approvedDrafts[id] = {answer:cloneContent(answer),approvedAt:now};
@@ -717,8 +775,8 @@
       return true;
     }
     isOldContentExam(item) { return Object.values(this.state.contentMigrationArchive.questions).some(row => row.examHistory?.some(old => valueSignature(old) === valueSignature(item))); }
-    verifiedExamHistory() { return this.state.examHistory.filter(item => !this.isUnverified('examHistory',valueSignature(item)) && !this.isOldContentExam(item)); }
-    examHistoryForDisplay() { return this.state.examHistory.map(item => ({...item,unverified:this.isUnverified('examHistory',valueSignature(item)) || this.isOldContentExam(item)})); }
+    verifiedExamHistory() { return this.state.examHistory.filter(item => ProgressModel.validExamHistoryRow(item,this.questions,this.examPool,false) && !this.isUnverified('examHistory',valueSignature(item)) && !this.isOldContentExam(item)); }
+    examHistoryForDisplay() { return this.state.examHistory.map(item => ({...item,unverified:!ProgressModel.validExamHistoryRow(item,this.questions,this.examPool,false) || this.isUnverified('examHistory',valueSignature(item)) || this.isOldContentExam(item)})); }
     migrateContentIdentity(fromRevision, savedQuestionStats) {
       const state = this.state, versions = ProgressModel.currentContentVersions(this.questions,4);
       const archive = emptyContentArchive(), complete = new Set();
@@ -921,7 +979,7 @@
     recordLearningContinuity(id, correct, delayedSuccess, now) {
       const dayKey = this.localDayKey(now);
       const ordinal = this.dayOrdinalFromKey(dayKey);
-      if (!this.questions[id] || typeof correct !== 'boolean' || !Number.isSafeInteger(ordinal)) return false;
+      if (this.isAnnualExamOnly(id) || !this.questions[id] || typeof correct !== 'boolean' || !Number.isSafeInteger(ordinal)) return false;
       const current = this.validLearningContinuityState(this.state.learningContinuityState)
         ? this.state.learningContinuityState
         : { activeDayKeys:[], today:null };
@@ -1104,15 +1162,15 @@
       this.state = before; return false;
     }
     refreshEvidenceIntegrity() { this.state.learningEvidenceIntegrity = {schemaVersion:11,signature:evidenceStateSignature(this.state)}; }
-    save() { if (this.storageWriteBlocked || typeof this.storage?.setItem !== 'function') return false; try { return this.storage.setItem(this.key, JSON.stringify(this.state)) !== false; } catch (_) { return false; } }
-    setDraft(id, answer) { if (!this.questions[id] || !answer || typeof answer !== 'object') return false; this.state.drafts[id] = answer; this.state.currentQuestionId = id; this.refreshEvidenceIntegrity(); return this.save(); }
+    save() { if (this.storageWriteBlocked || !ProgressModel.annualLearningStateAllowed(this.state,this.questions) || !ProgressModel.examHistoryAllowed(this.state,this.questions,this.examPool) || typeof this.storage?.setItem !== 'function') return false; try { return this.storage.setItem(this.key, JSON.stringify(this.state)) !== false; } catch (_) { return false; } }
+    setDraft(id, answer) { if (this.isAnnualExamOnly(id) || !this.questions[id] || !answer || typeof answer !== 'object') return false; this.state.drafts[id] = answer; this.state.currentQuestionId = id; this.refreshEvidenceIntegrity(); return this.save(); }
     discardDraftCandidate(id) {
       if (this.state.legacyProvenance) this.state.legacyProvenance.pending.drafts = this.state.legacyProvenance.pending.drafts.filter(value => value !== id);
     }
     clearDraft(id) { if (!this.questions[id]) return false; delete this.state.drafts[id]; this.discardDraftCandidate(id); this.refreshEvidenceIntegrity(); return this.save(); }
     clearDrafts(ids) { if (!Array.isArray(ids)) return false; ids.filter(id => this.questions[id]).forEach(id => { delete this.state.drafts[id]; this.discardDraftCandidate(id); }); this.refreshEvidenceIntegrity(); return this.save(); }
     record(id, correct, now = Date.now()) {
-      if (!this.questions[id]) return false;
+      if (this.isAnnualExamOnly(id) || !this.questions[id]) return false;
       if (this.state.learningEffectiveness && !this.state.learningEffectiveness.questions[id]) {
         this.state.learningEffectiveness.questions[id] = emptyEvidence();
       }
@@ -1144,12 +1202,12 @@
       delete this.state.drafts[id]; this.refreshEvidenceIntegrity(); this.save(); return true;
     }
     dueReviewIds(now = Date.now()) {
-      return Object.keys(this.state.reviewSchedule).filter(id => this.state.reviewSchedule[id].dueAt <= now)
+      return Object.keys(this.state.reviewSchedule).filter(id => !this.isAnnualExamOnly(id) && this.state.reviewSchedule[id].dueAt <= now)
         .sort((a, b) => (this.state.reviewSchedule[a]?.dueAt || 0) - (this.state.reviewSchedule[b]?.dueAt || 0));
     }
     assignReview(sourceQuestionId, reviewQuestionId, now = Date.now()) {
       const schedule = this.state.reviewSchedule[sourceQuestionId];
-      if (!this.questions[sourceQuestionId] || !this.questions[reviewQuestionId] || !schedule) return null;
+      if (this.isAnnualExamOnly(sourceQuestionId) || this.isAnnualExamOnly(reviewQuestionId) || !this.questions[sourceQuestionId] || !this.questions[reviewQuestionId] || !schedule) return null;
       const current = this.state.reviewAssignments[sourceQuestionId];
       if (current && current.status === 'assigned' && current.stage === schedule.stage && current.dueAt === schedule.dueAt && current.reviewQuestionId === reviewQuestionId && current.conceptId === (this.questions[sourceQuestionId].category || '') && this.questions[current.reviewQuestionId]) return current;
       const assignment = { sourceQuestionId, reviewQuestionId, conceptId:this.questions[sourceQuestionId].category || '', stage:schedule.stage, dueAt:schedule.dueAt, assignedAt:now, status:'assigned' };
@@ -1157,7 +1215,7 @@
     }
     completeReview(sourceQuestionId, correct, now = Date.now(), reviewQuestionId = null) {
       const assignment = this.state.reviewAssignments[sourceQuestionId];
-      if (!assignment || assignment.status !== 'assigned' || now < assignment.dueAt) return false;
+      if (this.isAnnualExamOnly(sourceQuestionId) || this.isAnnualExamOnly(reviewQuestionId || assignment?.reviewQuestionId) || !assignment || assignment.status !== 'assigned' || now < assignment.dueAt) return false;
       const unverified = this.isUnverified('reviewSchedule',sourceQuestionId);
       const recorded = this.record(sourceQuestionId, correct, now);
       if (recorded) {
@@ -1183,7 +1241,7 @@
       return Number.isSafeInteger(next) ? next : null;
     }
     qualifiedDelayedReview(id, sourceId, now, mode) {
-      if (mode !== 'review' || !Object.hasOwn(this.questions, sourceId)) return null;
+      if (this.isAnnualExamOnly(id) || this.isAnnualExamOnly(sourceId) || mode !== 'review' || !Object.hasOwn(this.questions, sourceId)) return null;
       if (this.isUnverified('reviewSchedule',sourceId)) return null;
       const assignment = this.state.reviewAssignments[sourceId], schedule = this.state.reviewSchedule[sourceId];
       if (!assignment || !schedule || assignment.status !== 'assigned' || assignment.sourceQuestionId !== sourceId ||
@@ -1209,7 +1267,7 @@
     }
     recordAssistedRecovery(id, observationNumber, now = Date.now()) {
       const item = this.state.learningEffectiveness.questions[id];
-      if (this.storageWriteBlocked || !Object.hasOwn(this.questions, id) || !item || !Number.isSafeInteger(observationNumber) ||
+      if (this.isAnnualExamOnly(id) || this.storageWriteBlocked || !Object.hasOwn(this.questions, id) || !item || !Number.isSafeInteger(observationNumber) ||
           observationNumber < 1 || observationNumber !== item.observedAttempts || this.statsForQuestion(id).lastResult !== false ||
           !Number.isFinite(now) || now < 0) return false;
       const before = cloneContent(this.state);
@@ -1220,7 +1278,7 @@
       return true;
     }
     recordAttempt(id, correct, responseMs, wrongType = '', delayedSuccess = false, now = Date.now(), reviewStage = null, confidence = 'unsure', context = {}) {
-      if (this.storageWriteBlocked || !Object.hasOwn(this.questions, id) || typeof correct !== 'boolean' || !Number.isFinite(responseMs) || responseMs < 0 ||
+      if (this.isAnnualExamOnly(id) || this.storageWriteBlocked || !Object.hasOwn(this.questions, id) || typeof correct !== 'boolean' || !Number.isFinite(responseMs) || responseMs < 0 ||
           !Number.isFinite(now) || now < 0 || !context || typeof context !== 'object') return false;
       const mode = context.mode ?? this.state.mode, support = context.support ?? 'unknown';
       const observationNumber = context.observationNumber ?? this.nextLearningObservation(id);
@@ -1294,7 +1352,7 @@
     }
     studyPriority(id, now = Date.now()) {
       const question = this.questions[id];
-      if (!question || ['review', 'transfer', 'exam'].includes(question.learningRole) || !Number.isFinite(now) || now < 0) return null;
+      if (this.isAnnualExamOnly(id) || !question || ['review', 'transfer', 'exam'].includes(question.learningRole) || !Number.isFinite(now) || now < 0) return null;
       const lifetime = this.questionAccuracy(id);
       const recent = this.recentAccuracy({ questionId:id, limit:5 });
       const stats = this.statsForQuestion(id);
@@ -1363,7 +1421,7 @@
     recommendedIds(concept, now = Date.now()) {
       const attempted = new Set(this.state.attempts.map(item => item.questionId || item.id));
       // Review items are released only by dueReviewIds; transfer items are reserved for unseen assessment.
-      const candidates = Object.values(this.questions).filter(item => item.category === concept && !['review', 'transfer', 'exam'].includes(item.learningRole));
+      const candidates = Object.values(this.questions).filter(item => item.category === concept && !this.isAnnualExamOnly(item.id) && !['review', 'transfer', 'exam'].includes(item.learningRole));
       const target = this.adaptiveDifficulty(concept, candidates[0]?.difficulty || 2);
       const roleOrder = { core:0, drill:1, reinforcement:1, review:2, transfer:3, exam:4 };
       const priority = id => this.studyPriority(id, now)?.tier ?? Number.MAX_SAFE_INTEGER;
@@ -1376,9 +1434,9 @@
       const closing = Math.max(0, Math.min(100, Number(scores.closing) || 0));
       const targetChapter = foundation >= 80 ? (closing >= 70 ? 10 : 7) : (foundation >= 50 ? 4 : 1);
       return Object.values(this.questions)
-        .filter(item => item.learningRole === 'core' || item.learningRole === 'drill')
+        .filter(item => !this.isAnnualExamOnly(item.id) && (item.learningRole === 'core' || item.learningRole === 'drill'))
         .sort((a, b) => a.chapter - b.chapter || a.difficulty - b.difficulty)
-        .find(item => item.chapter >= targetChapter)?.id || Object.keys(this.questions)[0] || null;
+        .find(item => item.chapter >= targetChapter)?.id || Object.keys(this.questions).find(id => !this.isAnnualExamOnly(id)) || null;
     }
     completePlacement(scores = {}, now = Date.now()) {
       const foundation = Math.max(0, Math.min(100, Number(scores.foundation) || 0));
