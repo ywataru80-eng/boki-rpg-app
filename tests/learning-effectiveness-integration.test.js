@@ -7,7 +7,13 @@ const canonicalPool=(()=>{const s={window:{}};vm.runInNewContext(fs.readFileSync
 const questions = { ...Object.fromEntries(Array.from({length:13},(_,i)=>['E'+i,{id:'E'+i,type:'journal',category:'仕訳',difficulty:1}])), Q:{id:'Q',type:'journal',category:'仕訳',difficulty:1}, R:{id:'R',type:'journal',category:'仕訳',difficulty:1} };
 const values = () => ({data:{},getItem(key){return this.data[key] ?? null;},setItem(key,value){this.data[key]=value;return true;},removeItem(key){delete this.data[key];return true;}});
 let reloads=0;
-const sandbox={window:{ProgressModel:Model,RPGModel:RPG,GradingEngine:{grade:(_q,answer)=>({correct:answer.correct,earned:answer.correct?1:0,possible:1,ratio:answer.correct?1:0})},location:{reload(){reloads++;}}},console};
+// The synthetic Q/R/E fixtures have no accounting answer key. Inject the same
+// fixture-only grader into the CommonJS model and VM controller; real canonical
+// questions still use the actual engine. Neither changes the production validator.
+const realEngine=require('../js/engine');
+const fixtureEngine={grade:(q,answer)=>q.answer?realEngine.grade(q,answer):({correct:answer.correct,earned:answer.correct?1:0,possible:1,ratio:answer.correct?1:0})};
+globalThis.GradingEngine=fixtureEngine;
+const sandbox={window:{ProgressModel:Model,RPGModel:RPG,GradingEngine:fixtureEngine,location:{reload(){reloads++;}}},console};
 vm.runInNewContext(fs.readFileSync('js/controller.js','utf8'),sandbox);
 const Controller=sandbox.window.AppController;
 function context(mode='training') {
@@ -312,7 +318,7 @@ test('signed old review schedule remains usable without a blanket re-evaluation'
 });
 test('unregradable old exam cannot finalize score, mastery or rewards',()=>{
   const c=context('exam'),Old=predecessor('v5'),old=new Old(questions,values(),'p',Object.keys(questions));
-  old.state.mode='exam';old.state.examSession=clone(c.model.state.examSession);old.recordAttempt('Q',false,10,'',false,Date.now(),null,'unsure',{mode:'exam'});
+  old.state.mode='exam';old.state.examSession=clone(c.model.state.examSession);for(const key of Object.keys(Model.examProfile2026()))delete old.state.examSession[key];old.recordAttempt('Q',false,10,'',false,Date.now(),null,'unsure',{mode:'exam'});
   old.state.examSession.scores.Q={correct:false,earned:0,possible:1,ratio:0,observationNumber:1};old.save();
   c.store.setItem('p',JSON.stringify(old.state));c.ctx.model=c.model=new Model(questions,c.store,'p',Object.keys(questions));c.ctx.stopExamTimer=()=>{};
   c.ctx.view.showNotice=(text,options)=>c.notices.push({text,...options});const character=clone(c.rpg.state),original=c.model.state.legacyProvenance.original;
@@ -325,7 +331,7 @@ test('unregradable old exam cannot finalize score, mastery or rewards',()=>{
 });
 test('a currently reanswered legacy exam score can finalize without blanket retest',()=>{
   const c=context('exam'),Old=predecessor('v5'),old=new Old(questions,values(),'p',Object.keys(questions));
-  old.state.mode='exam';old.state.examSession=clone(c.model.state.examSession);old.recordAttempt('Q',false,10,'',false,Date.now(),null,'unsure',{mode:'exam'});
+  old.state.mode='exam';old.state.examSession=clone(c.model.state.examSession);for(const key of Object.keys(Model.examProfile2026()))delete old.state.examSession[key];old.recordAttempt('Q',false,10,'',false,Date.now(),null,'unsure',{mode:'exam'});
   old.state.examSession.scores.Q={correct:false,earned:0,possible:1,ratio:0,observationNumber:1};old.save();
   c.store.setItem('p',JSON.stringify(old.state));c.ctx.model=c.model=new Model(questions,c.store,'p',Object.keys(questions));c.ctx.stopExamTimer=()=>{};c.ctx.view.examResult=()=>{};
   const original=c.model.state.legacyProvenance.original;c.ctx.start('Q');c.ctx.submit();assert(!c.model.isUnverified('examScores','Q'));

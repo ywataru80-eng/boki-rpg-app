@@ -30,10 +30,11 @@ const requiresCharacter=p=>
 // contract. Do not infer XP from older flags, migrated history or unfinished exams.
 function compatiblePair(progress,character){
  if(progress?.learningEvidenceIntegrity?.schemaVersion!==11||progress.learningEffectiveness?.initialHistory!=='complete')return true;
- const rewarded=new Set(character?.rewardedIds||[]);
+ const identity=root.CurriculumRegistry?.rewardIdentity || (id=>id);
+ const rewarded=new Set((character?.rewardedIds||[]).map(identity));
  return (progress.correctIds||[]).every(id=>{
   const modes=progress.learningEffectiveness.questions?.[id]?.modes;
-  return !['story','training','desk'].some(mode=>modes?.[mode]?.successes>0)||rewarded.has(id);
+  return !['story','training','desk'].some(mode=>modes?.[mode]?.successes>0)||rewarded.has(identity(id));
  });
 }
 function create(store,{owns,validateProgress,validateCharacter,yearAllowed=()=>true,recoverAnswer=null,futureSlotRequired=()=>false,futureMarkerKey=null}){

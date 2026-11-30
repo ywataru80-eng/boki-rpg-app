@@ -79,7 +79,9 @@
     // FY2027 independent assessment items have a separate future exam path.
     // Until that profile exists, never write these items into learning evidence.
     static isAnnualExamOnly(questions, id) {
-      return Boolean(questions?.[id] && root.CurriculumRegistry?.isExamOnly?.(id));
+      const q=questions?.[id],registry=root.CurriculumRegistry;
+      return Boolean(q && (registry?.isExamOnly?.(id) || (typeof id==='string' && id.startsWith('FY27-') && registry?.isExamOnlyInYear?.('FY2027',id)) || registry?.navigationFor?.(q)?.usage==='exam-only-draft' ||
+        (registry?.isAnnualCatalog?.(questions) && registry?.isExamOnlyInYear?.('FY2027',id))));
     }
     static annualLearningStateAllowed(state, questions) {
       const blocked = id => ProgressModel.isAnnualExamOnly(questions,id);
@@ -1120,6 +1122,8 @@
       // grading contract and raw saved bytes. A partially tagged or unknown
       // annual profile is never silently interpreted as FY2026.
       if (!ProgressModel.validExamProfile(session)) return false;
+      const tagged = Object.hasOwn(session,'examProfileId');
+      if (tagged && session.endAt - session.startedAt !== 3600000) return false;
       if (!(session && typeof session === 'object' && Array.isArray(session.ids) && session.ids.length === 15 &&
         Array.isArray(this.examPool) && session.ids.every(id => this.questions[id] && this.examPool.includes(id)) && new Set(session.ids).size === session.ids.length &&
         Number.isFinite(session.startedAt) && Number.isFinite(session.endAt) && session.endAt > session.startedAt &&
@@ -1132,7 +1136,18 @@
             score.earned > score.possible || score.correct !== (score.earned === score.possible) || score.ratio !== score.earned / score.possible) return false;
         const question = this.questions[id], cells = question.answer?.cells;
         const possible = question.type === 'journal' ? 1 : cells && typeof cells === 'object' ? Object.keys(cells).length : null;
-        return possible === null || score.possible === possible;
+        if (possible !== null && score.possible !== possible) return false;
+        // The real runtime has the grading engine. Older untagged sessions
+        // may lack answers; keep their existing provenance/migration path.
+        // A tagged answer must not be trusted simply because its score fields agree.
+        if (tagged) {
+          if (typeof root.GradingEngine?.grade!=='function' || !score.answer || typeof score.answer!=='object') return false;
+          try {
+            const actual = root.GradingEngine.grade(question,score.answer);
+            if (['correct','earned','possible','ratio'].some(key=>actual[key]!==score[key])) return false;
+          } catch (_) { return false; }
+        }
+        return true;
       });
     }
     // Start/retry changes only the progress key, not the character key. Stage

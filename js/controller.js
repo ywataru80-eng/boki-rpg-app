@@ -182,7 +182,7 @@
       this.year=year;
       this.document = document; this.questions = questions; this.ids = Object.keys(questions); this.examPool = Array.isArray(examPool) ? Object.freeze([...examPool]) : null; this.view = new root.AppView(document);
       const storage = getStorage(questions,this.examPool,year);
-      this.model = new root.ProgressModel(questions, storage,storage?.progressKey,examPool); this.rpg = new root.RPGModel(storage,storage?.characterKey); this.currentId = null; this.questionStartedAt = null; this.reviewSourceId = null; this.reviewMappings = new Map(); this.expression = '0'; this.calculatorTarget = null; this.examTimerId = null;
+      this.model = new root.ProgressModel(questions, storage,storage?.progressKey,examPool); this.rpg = new root.RPGModel(storage,storage?.characterKey,year); this.currentId = null; this.questionStartedAt = null; this.reviewSourceId = null; this.reviewMappings = new Map(); this.expression = '0'; this.calculatorTarget = null; this.examTimerId = null;
       storageSessions.get(storage)?.onRetire(()=>{this.model.storageWriteBlocked=true;this.stopExamTimer();});
       this.calculator = { accumulator: null, operator: null, waitingForOperand: false, lastOperator: null, lastOperand: null };
       this.calculatorPositionFrame = null;
@@ -225,7 +225,9 @@
     }
     narrativeScenesForQuestion(question) {
       if (this.model?.state?.mode !== 'story' || !question) return [];
-      return (root.AnchorScenes || []).filter(scene =>
+      const anchors = this.year === 'FY2027'
+        ? root.CurriculumRegistry?.scenesForCatalog?.(this.questions) || [] : root.AnchorScenes || [];
+      return anchors.filter(scene =>
         scene?.chapter === question.chapter && scene?.referenceQuestionId === question.id
       );
     }
@@ -813,7 +815,7 @@
     // the mock pool is absent or an old save names that question directly.
     isAnnualExamOnly(id) {
       const q = this.questions?.[id];
-      return this.year === 'FY2027' && Boolean(q && root.CurriculumRegistry?.isExamOnly?.(id));
+      return this.year === 'FY2027' && Boolean(q && (root.CurriculumRegistry?.isExamOnly?.(id) || root.CurriculumRegistry?.isExamOnlyInYear?.('FY2027',id)));
     }
     learningIds() {
       const exam = new Set(this.examCandidateIds());
@@ -1389,7 +1391,9 @@
         const ids = storyIds.filter(id => this.questions[id]?.chapter === chapter);
         if (!ids.length) continue;
         const count = ids.filter(id => answered.has(id)).length;
-        const climax = (root.AnchorScenes || []).find(scene => scene.chapter === chapter && scene.beat === 'BOSS');
+        const anchors = this.year === 'FY2027'
+          ? root.CurriculumRegistry?.scenesForCatalog?.(this.questions) || [] : root.AnchorScenes || [];
+        const climax = anchors.find(scene => scene.chapter === chapter && scene.beat === 'BOSS');
         const recorded = Boolean(climax && answered.has(climax.referenceQuestionId));
         const verified = Boolean(recorded && correct.has(climax.referenceQuestionId) &&
           !this.model.isUnverified?.('correctIds', climax.referenceQuestionId));

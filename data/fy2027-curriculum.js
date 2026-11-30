@@ -1174,6 +1174,22 @@
   })();
   const verifiedDrafts = new WeakMap();
   const annualNavigation = new WeakMap();
+  const annualCatalogs = new WeakSet();
+  const issuedDraftCatalogs = new WeakSet();
+  const annualScenes = new WeakMap();
+  // Preserve all old anchors. Only the three replaced transaction anchors
+  // receive new text; a cash replenishment never proves a cash shortage.
+  const sceneOverlays = Object.freeze({
+    J020:{before:'森から小口現金の支払報告が届きました。実査差額の調査資料とは分けて、報告と補給の証憑を確認します。',after:'主人公は支払報告の内訳を照合し、報告と同時の補給を記録しました。現金実査の差額については、別の証拠を探すことにしました。',hook:'次の小口現金報告でも、領収書と補給記録を照合します。',dialogue:'水野「この領収書で分かることと、まだ分からないことを分けよう。」',learningObjective:'定額資金前渡法の支払報告・同時補給と現金実査差額の調査を区別する'},
+    J120:{before:'森が支払報告と現金の補給記録をそろえました。確定した支出と未判明の実査差額を混同せず、月次報告に備えます。',after:'主人公は費用の内訳と同時補給を照合し、月次報告に引き継ぐ記録を整えました。森は未判明の差額を推測で埋めないと約束しました。',hook:'会社の拡大で、設備購入や出張精算など大きな支出が増えます。',dialogue:'森「報告と補給の記録をそろえて、次の担当者にも渡せます。」',learningObjective:'定額資金前渡法の費用・現金補給を記録し、未確定事項と区別する'},
+    J149:{before:'取締役会前に仕入先との決済資料が届きました。既存の買掛金と新しい支払義務の関係を確認します。',after:'主人公は税の納付義務と今回の電子記録債務を別々の根拠で説明しました。既存の買掛金を振り替えた取引であり、支払義務や仕入を二重に計上していません。社長は最終照合へ進むことを認めました。',hook:'取締役会当日、最終報告書には最後の確認項目が一つ残っています。',dialogue:'社長「根拠が分かれていれば、次の確認に進める。」',learningObjective:'消費税と電子記録債務を別の根拠で説明し、買掛金の振替を二重計上しない'}
+  });
+  // The existing independent pool is reserved only in the new year. Retain
+  // the original FY2026 exam/learning behavior and shared reward history.
+  const annualMockIds = new Set([...current.examPool.map(id=>records[id].replacementId || id),...Object.keys(fixedAuthority).filter(id=>fixedAuthority[id].usage==='exam-only-draft')]);
+  const predecessorByReplacement = new Map(Object.entries(records).filter(([id,row])=>Object.hasOwn(legacy,id)&&row.review==='HOLD_PAPER_MEDIA'&&row.replacementId).map(([id,row])=>[row.replacementId,id]));
+  const rewardIdentity = id => predecessorByReplacement.get(id) || id;
+  const rewardKeyIdentity = key => typeof key==='string' ? key.split(':').map(rewardIdentity).join(':') : key;
   const deepFreeze = value => {
     if (value && typeof value === 'object') { Object.values(value).forEach(deepFreeze); Object.freeze(value); }
     return value;
@@ -1305,7 +1321,18 @@
       if (resolved !== 2) return null;
       const catalog = deepFreeze({year:'FY2027',status:'VERIFIED_DRAFT_NOT_APPROVED',questions,metadata,replacement,knowledgeLinks,prerequisites,mockCandidates,
         audit:{legacyValid:286,verifiedNew:34,verifiedOverlays:30,linkOverrides:resolved,officialApproved:0}});
-      for (const [id,question] of Object.entries(catalog.questions)) annualNavigation.set(question,Object.freeze({links:catalog.knowledgeLinks[id],prerequisites:catalog.prerequisites[id],usage:catalog.metadata[id].usage}));
+      const scenes = (root.AnchorScenes || []).map(scene=>{
+        const next = replacement[scene.referenceQuestionId];
+        if (!next) return clone(scene);
+        const overlay = sceneOverlays[scene.referenceQuestionId];
+        if (!overlay || !questions[next] || questions[next].chapter!==scene.chapter || mock.has(next)) throw Error('missing annual anchor');
+        return {...clone(scene),...overlay,sceneId:'FY27-'+scene.sceneId,referenceQuestionId:next,trigger:{...scene.trigger,questionId:next}};
+      });
+      if (scenes.length!==36 || scenes.filter(scene=>scene.sceneId.startsWith('FY27-')).length!==3 || scenes.some(scene=>!questions[scene.referenceQuestionId]||mock.has(scene.referenceQuestionId))) return null;
+      annualScenes.set(catalog.questions,deepFreeze(scenes));
+      annualCatalogs.add(catalog.questions);
+      issuedDraftCatalogs.add(catalog);
+      for (const [id,question] of Object.entries(catalog.questions)) annualNavigation.set(question,Object.freeze({links:catalog.knowledgeLinks[id],prerequisites:catalog.prerequisites[id],usage:annualMockIds.has(id)?'exam-only-draft':catalog.metadata[id].usage}));
       return catalog;
     } catch { return null; }
   }
@@ -1323,6 +1350,11 @@
     editorialOverlayIds() { return Object.keys(fixedEditorialOverlay); },
     verifyEditorialOverlay, prepareFY2027DraftCatalog,
     navigationFor(question) { return annualNavigation.get(question) || null; },
+    isAnnualCatalog(questions) { return annualCatalogs.has(questions); },
+    isVerifiedDraftCatalog(catalog) { return issuedDraftCatalogs.has(catalog); },
+    scenesForCatalog(questions) { return annualScenes.get(questions) || null; },
+    isExamOnlyInYear(year,id) { return year==='FY2027' && annualMockIds.has(id); },
+    rewardIdentity, rewardKeyIdentity,
     inspectAuthorityDraft, verifyAuthorityDraft, verifiedDraftIdentity,
     identity(id) { return Object.hasOwn(records,id) ? clone(records[id]) : null; },
     officialFY2027Ids() { return []; }
