@@ -1248,8 +1248,22 @@
       for (const [id,q] of legacyEntries) {
         const record = records[id];
         if (!record || record.fy2027Approved !== false) return null;
-        const digest = [...new Uint8Array(await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonicalDraft(q))))].map(b=>b.toString(16).padStart(2,'0')).join('');
-        if (digest !== record.contentDigest) return null;
+        const hashQuestion = async item => [...new Uint8Array(await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonicalDraft(item))))].map(b=>b.toString(16).padStart(2,'0')).join('');
+        let digest = await hashQuestion(q);
+        // J051's historical digest was captured with a standalone fallback
+        // account dictionary. The real browser uses AccountingDomain, correctly
+        // describing 未払配当金 as a liability. Accept only these two exact
+        // historical renderings and issue the same correct FY2027 snapshot.
+        // Never change the FY2026 object, answer or historical identity.
+        if (id === 'J051') {
+          const browserDigest = '80234589e948c2395ae8484b9f08ffa4ceff62f2e7f6226602ff18bda26f9b84';
+          if (digest === record.contentDigest) {
+            q.explanation = q.explanation.replace('未払配当金は勘定で、この取引では300,000円の増加です。勘定の増加は貸方に記録するため、','未払配当金は負債で、この取引では300,000円の増加です。負債の増加は貸方に記録するため、');
+            digest = await hashQuestion(q);
+          }
+          if (digest !== browserDigest) return null;
+          metadata[id] = {usage:'legacy-compatible-draft',contentDigest:browserDigest,approved:false};
+        } else if (digest !== record.contentDigest) return null;
         originals[id] = deepFreeze(q);
       }
       for (const id of Object.keys(fixedEditorialOverlay)) {
@@ -1336,6 +1350,131 @@
       return catalog;
     } catch { return null; }
   }
+  // R3 fixed examination-only source. Kept separate from the 320-question draft
+  // so existing receipt profiles and the original FY2026 catalog are unchanged.
+  const fullDraftSources = deepFreeze([
+    {"id":"FY27-X-ADD-01","category":"定率法","question":"備品の取得原価480,000円、期首減価償却累計額120,000円である。定率法（償却率25％）、間接法で当期12か月分の減価償却を行う。追加取得・売却はない。仕訳しなさい。","answer":{"debit":[{"account":"減価償却費","amount":90000}],"credit":[{"account":"備品減価償却累計額","amount":90000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"取得原価480,000円から期首累計額120,000円を引くと期首帳簿価額は360,000円です。定率法では360,000円×25％＝90,000円を償却します。費用の増加を借方の減価償却費、間接法による累計額の増加を貸方の備品減価償却累計額に記録します。取得原価に直接25％を掛けないようにします。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-02","category":"資本金","question":"株式会社を設立し、株式の発行による払込金800,000円の全額が普通預金に入金された。全額を資本金とする。仕訳しなさい。","answer":{"debit":[{"account":"普通預金","amount":800000}],"credit":[{"account":"資本金","amount":800000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"普通預金という資産が800,000円増え、株主からの払込みにより純資産の資本金が800,000円増えます。普通預金を借方、資本金を貸方に記録します。売上ではありません。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-03","category":"掛仕入・返品","question":"三分法を採用している。前日に掛けで仕入れた商品のうち、品違いの28,000円分を返品し、買掛金から差し引いた。仕訳しなさい。","answer":{"debit":[{"account":"買掛金","amount":28000}],"credit":[{"account":"仕入","amount":28000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"掛仕入の返品なので、買掛金という負債が28,000円減ります。三分法では仕入の取消しも仕入勘定で処理します。買掛金を借方、仕入を貸方に記録します。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-04","category":"電子記録債権","question":"得意先に対する売掛金156,000円について電子記録債権の発生記録が行われた。仕訳しなさい。","answer":{"debit":[{"account":"電子記録債権","amount":156000}],"credit":[{"account":"売掛金","amount":156000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"売掛金という代金回収の権利が電子記録債権に変わります。新しい資産の電子記録債権を借方、減少する売掛金を貸方に156,000円ずつ記録します。売上を再計上しません。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-05","category":"小口現金","question":"定額資金前渡法を採用している。小口現金係から通信費8,400円、旅費交通費12,600円の支払報告を受け、同日に同額を普通預金から補給した。報告と補給を一つの仕訳で記録しなさい。","answer":{"debit":[{"account":"通信費","amount":8400},{"account":"旅費交通費","amount":12600}],"credit":[{"account":"普通預金","amount":21000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"通信費8,400円と旅費交通費12,600円を費用の増加として借方へ。合計21,000円を普通預金から補給するので貸方は普通預金です。報告と補給をまとめる指定により、小口現金の減少と増加は相殺されます。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-06","category":"消費税","question":"三分法・税抜方式を採用している。商品を税抜85,000円、消費税率10％で掛け販売した。仕訳しなさい。","answer":{"debit":[{"account":"売掛金","amount":93500}],"credit":[{"account":"売上","amount":85000},{"account":"仮受消費税","amount":8500}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"消費税は85,000円×10％＝8,500円、掛代金は93,500円です。資産の売掛金を借方、収益の売上85,000円と税額を区分する仮受消費税8,500円を貸方へ記録します。税込額を売上にしません。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-07","category":"固定資産除却","question":"取得原価240,000円の備品を廃棄した。除却直前の減価償却累計額は180,000円（当日分まで計上済み）、間接法で記帳している。処分収入・残存物価値はない。仕訳しなさい。","answer":{"debit":[{"account":"備品減価償却累計額","amount":180000},{"account":"固定資産除却損","amount":60000}],"credit":[{"account":"備品","amount":240000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"除却直前の帳簿価額は240,000円−180,000円＝60,000円。備品を貸方240,000円で消去し、累計額を借方180,000円で取り消します。収入も残存価値もないため、残り60,000円を固定資産除却損として借方に計上します。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-08","category":"現金過不足","question":"決算日に現金実査を行ったところ、帳簿残高92,000円に対し実際有高は89,000円だった。調査の結果、原因は不明であり、差額を当期の損失として処理する。仕訳しなさい。","answer":{"debit":[{"account":"雑損","amount":3000}],"credit":[{"account":"現金","amount":3000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"実際有高が帳簿より3,000円少ないので現金を貸方に記録します。決算日に原因不明と確定し損失処理する指定なので、借方は雑損です。期中の原因調査段階に用いる現金過不足を残しません。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-09","category":"借入金・利息","question":"借入金300,000円を返済し、当期分の未計上の利息4,500円とともに普通預金から支払った。仕訳しなさい。","answer":{"debit":[{"account":"借入金","amount":300000},{"account":"支払利息","amount":4500}],"credit":[{"account":"普通預金","amount":304500}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"返済する借入金300,000円は負債の減少として借方、未計上の当期利息4,500円は費用の増加として借方です。支払合計304,500円を普通預金の貸方へ。利息と元本を区別します。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-10","category":"売上返品","question":"三分法を採用している。掛け販売した商品のうち、破損品24,000円が返品され、売掛金から差し引いた。仕訳しなさい。","answer":{"debit":[{"account":"売上","amount":24000}],"credit":[{"account":"売掛金","amount":24000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"掛売上の取消しにより収益の売上と資産の売掛金が各24,000円減ります。売上を借方、売掛金を貸方に記録します。三分法なので返品時に商品勘定や売上原価を振り替えません。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-11","category":"電子記録債務","question":"仕入先に対する買掛金184,000円について電子記録債務の発生記録が行われた。仕訳しなさい。","answer":{"debit":[{"account":"買掛金","amount":184000}],"credit":[{"account":"電子記録債務","amount":184000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"買掛金の支払義務が電子記録債務に変わります。減少する買掛金を借方、新たに計上する電子記録債務を貸方に184,000円ずつ記録します。仕入の再計上は不要です。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-12","category":"立替金","question":"従業員が負担すべき交通費7,800円を会社が現金で一時的に立て替えた。従業員から後日全額を回収する。仕訳しなさい。","answer":{"debit":[{"account":"立替金","amount":7800}],"credit":[{"account":"現金","amount":7800}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"会社負担ではなく従業員から回収する金額なので、立替金という資産が7,800円増えます。借方は立替金、貸方は減少する現金です。会社の旅費交通費にはしません。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-13","category":"販売時の売上原価振替","question":"販売のつど売上原価勘定に振り替える方法を採用している。商品12個（1個当たり原価2,400円）を1個3,900円で販売し、代金は現金で受け取った。販売時に必要なすべての仕訳を行いなさい。","answer":{"debit":[{"account":"現金","amount":46800},{"account":"売上原価","amount":28800}],"credit":[{"account":"売上","amount":46800},{"account":"商品","amount":28800}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"売上代金は12個×3,900円＝46,800円で、現金を借方、売上を貸方に記録します。出荷原価は12個×2,400円＝28,800円で、売上原価を借方、商品を貸方に記録します。売価と原価を混同しません。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-14","category":"前受金","question":"三分法を採用している。得意先から商品注文の手付金36,000円を普通預金で受け取った。商品はまだ引き渡していない。仕訳しなさい。","answer":{"debit":[{"account":"普通預金","amount":36000}],"credit":[{"account":"前受金","amount":36000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"商品をまだ引き渡していないため売上は計上しません。普通預金36,000円の増加を借方、商品引渡し等の義務である前受金を貸方に記録します。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-15","category":"前払金","question":"三分法を採用している。商品の注文時に手付金42,000円を普通預金から振り込んだ。商品はまだ受け取っていない。仕訳しなさい。","answer":{"debit":[{"account":"前払金","amount":42000}],"credit":[{"account":"普通預金","amount":42000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"商品が未入荷のため仕入を計上しません。商品を受け取る権利として前払金42,000円を借方、普通預金の減少を貸方に記録します。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-16","category":"固定資産取得","question":"備品の本体価格180,000円と使用開始に必要な据付費12,000円を、普通預金から支払った。備品の取得原価に据付費を含める。仕訳しなさい。","answer":{"debit":[{"account":"備品","amount":192000}],"credit":[{"account":"普通預金","amount":192000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"取得原価は180,000円＋12,000円＝192,000円です。据付費は使用開始に必要な支出なので、指定どおり備品の取得原価に含めます。備品を借方、普通預金を貸方に記録します。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-17","category":"消費税","question":"三分法・税抜方式を採用している。商品を税抜64,000円、消費税率10％で掛け仕入れした。仕訳しなさい。","answer":{"debit":[{"account":"仕入","amount":64000},{"account":"仮払消費税","amount":6400}],"credit":[{"account":"買掛金","amount":70400}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"消費税は64,000円×10％＝6,400円、掛代金は70,400円です。三分法・税抜方式なので仕入64,000円と仮払消費税6,400円を借方、買掛金70,400円を貸方に記録します。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-18","category":"貸倒引当金","question":"決算時の売掛金残高600,000円の3％を貸倒見積額とする。決算整理前の貸倒引当金貸方残高は7,000円である。差額補充法による仕訳を行いなさい。","answer":{"debit":[{"account":"貸倒引当金繰入","amount":11000}],"credit":[{"account":"貸倒引当金","amount":11000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"必要な貸倒引当金は600,000円×3％＝18,000円。既に貸方残高7,000円があるので差額11,000円を追加します。借方は貸倒引当金繰入、貸方は貸倒引当金です。必要残高全額を繰り入れません。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-ADD-19","category":"再振替仕訳","question":"前期末に未払利息22,000円を計上していた。当期首に当該経過勘定について再振替仕訳を行う。仕訳しなさい。","answer":{"debit":[{"account":"未払利息","amount":22000}],"credit":[{"account":"支払利息","amount":22000}]},"type":"journal","learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","explanation":"前期末の未払計上は支払利息の借方、未払利息の貸方です。当期首に逆の仕訳を行うため未払利息を借方、支払利息を貸方に22,000円ずつ記録します。実際の現金支払いを記録する仕訳ではありません。","explanationVisibility":"after-exam-only"},
+    {"id":"FY27-X-COMP-A","type":"comprehensive","format":"exam-question-3","category":"販売時売上原価・定率法・除却を含む総合決算","difficulty":"advanced","chapter":12,"learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","question":"青葉商事の決算整理前残高試算表と未処理・整理事項を読み、決算後の12項目を求めなさい。消費税は考慮しない。繰越利益剰余金の期首残高はゼロ、配当等はない。商品実査差異はない。金額は円単位。","materials":[{"title":"決算整理前残高試算表","columns":["勘定科目","借方","貸方"],"rows":[{"account":"現金","debit":400000,"credit":0},{"account":"売掛金","debit":260000,"credit":0},{"account":"商品","debit":190000,"credit":0},{"account":"備品","debit":600000,"credit":0},{"account":"備品減価償却累計額","debit":0,"credit":180000},{"account":"買掛金","debit":0,"credit":220000},{"account":"資本金","debit":0,"credit":780000},{"account":"売上","debit":0,"credit":900000},{"account":"売上原価","debit":450000,"credit":0},{"account":"給料","debit":120000,"credit":0},{"account":"支払家賃","debit":60000,"credit":0}]},{"title":"未処理取引・決算整理事項","columns":["番号","内容"],"rows":[{"number":1,"text":"未記帳の販売がある。販売代金120,000円は掛けとした。商品の帳簿原価は70,000円である。販売時に売上原価を計上する方法を用いる。"},{"number":2,"text":"取得原価100,000円、除却直前の減価償却累計額60,000円の備品を除却した。処分価額・処分費用はともにゼロであり、除却までの償却は記帳済み。"},{"number":3,"text":"残る備品の取得原価は500,000円、期首減価償却累計額は120,000円。当期は通年使用し、定率法20％で償却する。保証額等の特別な取扱いは考慮しない。"},{"number":4,"text":"当期の給料18,000円が未払いである。"},{"number":5,"text":"支払家賃のうち10,000円は翌期分である。"},{"number":6,"text":"当期の法人税等は30,000円と確定したが未払いである。"}]}],"table":{"columns":["財務諸表の表示項目","金額"],"rows":[{"item":"売上高","amount":"入力"},{"item":"売上原価","amount":"入力"},{"item":"期末商品","amount":"入力"},{"item":"固定資産除却損","amount":"入力"},{"item":"減価償却費","amount":"入力"},{"item":"備品（帳簿価額）","amount":"入力"},{"item":"給料（当期分）","amount":"入力"},{"item":"支払家賃（当期分）","amount":"入力"},{"item":"当期純利益","amount":"入力"},{"item":"資産合計","amount":"入力"},{"item":"負債合計","amount":"入力"},{"item":"純資産合計","amount":"入力"}],"inputCells":["sales","cost","inventory","disposal","depreciation","equipmentNet","wages","rent","netIncome","totalAssets","totalLiabilities","totalEquity"],"inputMetadata":{"sales":{"label":"売上高の金額","semanticType":"amount"},"cost":{"label":"売上原価の金額","semanticType":"amount"},"inventory":{"label":"期末商品の金額","semanticType":"amount"},"disposal":{"label":"固定資産除却損の金額","semanticType":"amount"},"depreciation":{"label":"減価償却費の金額","semanticType":"amount"},"equipmentNet":{"label":"備品（帳簿価額）の金額","semanticType":"amount"},"wages":{"label":"給料（当期分）の金額","semanticType":"amount"},"rent":{"label":"支払家賃（当期分）の金額","semanticType":"amount"},"netIncome":{"label":"当期純利益の金額","semanticType":"amount"},"totalAssets":{"label":"資産合計の金額","semanticType":"amount"},"totalLiabilities":{"label":"負債合計の金額","semanticType":"amount"},"totalEquity":{"label":"純資産合計の金額","semanticType":"amount"}},"inputTypes":{"sales":"amount","cost":"amount","inventory":"amount","disposal":"amount","depreciation":"amount","equipmentNet":"amount","wages":"amount","rent":"amount","netIncome":"amount","totalAssets":"amount","totalLiabilities":"amount","totalEquity":"amount"},"controlTypes":{"sales":"numeric","cost":"numeric","inventory":"numeric","disposal":"numeric","depreciation":"numeric","equipmentNet":"numeric","wages":"numeric","rent":"numeric","netIncome":"numeric","totalAssets":"numeric","totalLiabilities":"numeric","totalEquity":"numeric"}},"answer":{"cells":{"sales":1020000,"cost":520000,"inventory":120000,"disposal":40000,"depreciation":76000,"equipmentNet":304000,"wages":138000,"rent":50000,"netIncome":166000,"totalAssets":1214000,"totalLiabilities":268000,"totalEquity":946000}},"explanation":"販売を売上120,000円と売上原価70,000円に分けて計上し、商品残高は120,000円。除却損は取得原価100,000円から累計額60,000円を引いた40,000円。残存備品の期首帳簿価額380,000円×20％＝償却費76,000円。未払給料18,000円を追加し、翌期家賃10,000円は当期費用から除く。税金30,000円を費用・負債に計上。当期純利益は166,000円、資産1,214,000円＝負債268,000円＋純資産946,000円。除却済み備品を再償却しないこと、販売時に原価を二重計上しないこと。","postExamStory":{"pass":"決算資料を根拠に報告できる段階に到達した。最終確認へ進む。","retry":"未処理取引と決算整理を分けて確認し、誤りのあった論点を復習する。報告書の確定はまだ行わない。"}},
+    {"id":"FY27-X-COMP-B","type":"comprehensive","format":"exam-question-3","category":"販売時売上原価・定率法・除却を含む総合決算","difficulty":"advanced","chapter":12,"learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","question":"若葉商事の決算整理前残高試算表と未処理・整理事項を読み、決算後の12項目を求めなさい。消費税は考慮しない。繰越利益剰余金の期首残高はゼロ、配当等はない。商品実査差異はない。金額は円単位。","materials":[{"title":"決算整理前残高試算表","columns":["勘定科目","借方","貸方"],"rows":[{"account":"現金","debit":350000,"credit":0},{"account":"売掛金","debit":180000,"credit":0},{"account":"商品","debit":250000,"credit":0},{"account":"備品","debit":720000,"credit":0},{"account":"備品減価償却累計額","debit":0,"credit":240000},{"account":"買掛金","debit":0,"credit":310000},{"account":"資本金","debit":0,"credit":654000},{"account":"売上","debit":0,"credit":1100000},{"account":"売上原価","debit":560000,"credit":0},{"account":"給料","debit":160000,"credit":0},{"account":"支払家賃","debit":84000,"credit":0}]},{"title":"未処理取引・決算整理事項","columns":["番号","内容"],"rows":[{"number":1,"text":"未記帳の販売がある。販売代金160,000円は現金で受け取った。商品の帳簿原価は85,000円である。販売時に売上原価を計上する方法を用いる。"},{"number":2,"text":"取得原価120,000円、除却直前の減価償却累計額80,000円の備品を除却した。処分価額・処分費用はともにゼロであり、除却までの償却は記帳済み。"},{"number":3,"text":"残る備品の取得原価は600,000円、期首減価償却累計額は160,000円。当期は通年使用し、定率法25％で償却する。保証額等の特別な取扱いは考慮しない。"},{"number":4,"text":"当期の給料24,000円が未払いである。"},{"number":5,"text":"支払家賃のうち14,000円は翌期分である。"},{"number":6,"text":"当期の法人税等は40,000円と確定したが未払いである。"}]}],"table":{"columns":["財務諸表の表示項目","金額"],"rows":[{"item":"売上高","amount":"入力"},{"item":"売上原価","amount":"入力"},{"item":"期末商品","amount":"入力"},{"item":"固定資産除却損","amount":"入力"},{"item":"減価償却費","amount":"入力"},{"item":"備品（帳簿価額）","amount":"入力"},{"item":"給料（当期分）","amount":"入力"},{"item":"支払家賃（当期分）","amount":"入力"},{"item":"当期純利益","amount":"入力"},{"item":"資産合計","amount":"入力"},{"item":"負債合計","amount":"入力"},{"item":"純資産合計","amount":"入力"}],"inputCells":["sales","cost","inventory","disposal","depreciation","equipmentNet","wages","rent","netIncome","totalAssets","totalLiabilities","totalEquity"],"inputMetadata":{"sales":{"label":"売上高の金額","semanticType":"amount"},"cost":{"label":"売上原価の金額","semanticType":"amount"},"inventory":{"label":"期末商品の金額","semanticType":"amount"},"disposal":{"label":"固定資産除却損の金額","semanticType":"amount"},"depreciation":{"label":"減価償却費の金額","semanticType":"amount"},"equipmentNet":{"label":"備品（帳簿価額）の金額","semanticType":"amount"},"wages":{"label":"給料（当期分）の金額","semanticType":"amount"},"rent":{"label":"支払家賃（当期分）の金額","semanticType":"amount"},"netIncome":{"label":"当期純利益の金額","semanticType":"amount"},"totalAssets":{"label":"資産合計の金額","semanticType":"amount"},"totalLiabilities":{"label":"負債合計の金額","semanticType":"amount"},"totalEquity":{"label":"純資産合計の金額","semanticType":"amount"}},"inputTypes":{"sales":"amount","cost":"amount","inventory":"amount","disposal":"amount","depreciation":"amount","equipmentNet":"amount","wages":"amount","rent":"amount","netIncome":"amount","totalAssets":"amount","totalLiabilities":"amount","totalEquity":"amount"},"controlTypes":{"sales":"numeric","cost":"numeric","inventory":"numeric","disposal":"numeric","depreciation":"numeric","equipmentNet":"numeric","wages":"numeric","rent":"numeric","netIncome":"numeric","totalAssets":"numeric","totalLiabilities":"numeric","totalEquity":"numeric"}},"answer":{"cells":{"sales":1260000,"cost":645000,"inventory":165000,"disposal":40000,"depreciation":110000,"equipmentNet":330000,"wages":184000,"rent":70000,"netIncome":171000,"totalAssets":1199000,"totalLiabilities":374000,"totalEquity":825000}},"explanation":"販売を売上160,000円と売上原価85,000円に分けて計上し、商品残高は165,000円。除却損は取得原価120,000円から累計額80,000円を引いた40,000円。残存備品の期首帳簿価額440,000円×25％＝償却費110,000円。未払給料24,000円を追加し、翌期家賃14,000円は当期費用から除く。税金40,000円を費用・負債に計上。当期純利益は171,000円、資産1,199,000円＝負債374,000円＋純資産825,000円。除却済み備品を再償却しないこと、販売時に原価を二重計上しないこと。","postExamStory":{"pass":"決算資料を根拠に報告できる段階に到達した。最終確認へ進む。","retry":"未処理取引と決算整理を分けて確認し、誤りのあった論点を復習する。報告書の確定はまだ行わない。"}},
+    {"id":"FY27-X-COMP-C","type":"comprehensive","format":"exam-question-3","category":"販売時売上原価・定率法・除却を含む総合決算","difficulty":"advanced","chapter":12,"learningRole":"transfer","examReadiness":"NOT_APPROVED","scopeReview":"PENDING","question":"朝日商事の決算整理前残高試算表と未処理・整理事項を読み、決算後の12項目を求めなさい。消費税は考慮しない。繰越利益剰余金の期首残高はゼロ、配当等はない。商品実査差異はない。金額は円単位。","materials":[{"title":"決算整理前残高試算表","columns":["勘定科目","借方","貸方"],"rows":[{"account":"現金","debit":520000,"credit":0},{"account":"売掛金","debit":310000,"credit":0},{"account":"商品","debit":280000,"credit":0},{"account":"備品","debit":900000,"credit":0},{"account":"備品減価償却累計額","debit":0,"credit":330000},{"account":"買掛金","debit":0,"credit":390000},{"account":"資本金","debit":0,"credit":946000},{"account":"売上","debit":0,"credit":1400000},{"account":"売上原価","debit":760000,"credit":0},{"account":"給料","debit":200000,"credit":0},{"account":"支払家賃","debit":96000,"credit":0}]},{"title":"未処理取引・決算整理事項","columns":["番号","内容"],"rows":[{"number":1,"text":"未記帳の販売がある。販売代金180,000円は掛けとした。商品の帳簿原価は110,000円である。販売時に売上原価を計上する方法を用いる。"},{"number":2,"text":"取得原価200,000円、除却直前の減価償却累計額140,000円の備品を除却した。処分価額・処分費用はともにゼロであり、除却までの償却は記帳済み。"},{"number":3,"text":"残る備品の取得原価は700,000円、期首減価償却累計額は190,000円。当期は通年使用し、定率法20％で償却する。保証額等の特別な取扱いは考慮しない。"},{"number":4,"text":"当期の給料30,000円が未払いである。"},{"number":5,"text":"支払家賃のうち16,000円は翌期分である。"},{"number":6,"text":"当期の法人税等は50,000円と確定したが未払いである。"}]}],"table":{"columns":["財務諸表の表示項目","金額"],"rows":[{"item":"売上高","amount":"入力"},{"item":"売上原価","amount":"入力"},{"item":"期末商品","amount":"入力"},{"item":"固定資産除却損","amount":"入力"},{"item":"減価償却費","amount":"入力"},{"item":"備品（帳簿価額）","amount":"入力"},{"item":"給料（当期分）","amount":"入力"},{"item":"支払家賃（当期分）","amount":"入力"},{"item":"当期純利益","amount":"入力"},{"item":"資産合計","amount":"入力"},{"item":"負債合計","amount":"入力"},{"item":"純資産合計","amount":"入力"}],"inputCells":["sales","cost","inventory","disposal","depreciation","equipmentNet","wages","rent","netIncome","totalAssets","totalLiabilities","totalEquity"],"inputMetadata":{"sales":{"label":"売上高の金額","semanticType":"amount"},"cost":{"label":"売上原価の金額","semanticType":"amount"},"inventory":{"label":"期末商品の金額","semanticType":"amount"},"disposal":{"label":"固定資産除却損の金額","semanticType":"amount"},"depreciation":{"label":"減価償却費の金額","semanticType":"amount"},"equipmentNet":{"label":"備品（帳簿価額）の金額","semanticType":"amount"},"wages":{"label":"給料（当期分）の金額","semanticType":"amount"},"rent":{"label":"支払家賃（当期分）の金額","semanticType":"amount"},"netIncome":{"label":"当期純利益の金額","semanticType":"amount"},"totalAssets":{"label":"資産合計の金額","semanticType":"amount"},"totalLiabilities":{"label":"負債合計の金額","semanticType":"amount"},"totalEquity":{"label":"純資産合計の金額","semanticType":"amount"}},"inputTypes":{"sales":"amount","cost":"amount","inventory":"amount","disposal":"amount","depreciation":"amount","equipmentNet":"amount","wages":"amount","rent":"amount","netIncome":"amount","totalAssets":"amount","totalLiabilities":"amount","totalEquity":"amount"},"controlTypes":{"sales":"numeric","cost":"numeric","inventory":"numeric","disposal":"numeric","depreciation":"numeric","equipmentNet":"numeric","wages":"numeric","rent":"numeric","netIncome":"numeric","totalAssets":"numeric","totalLiabilities":"numeric","totalEquity":"numeric"}},"answer":{"cells":{"sales":1580000,"cost":870000,"inventory":170000,"disposal":60000,"depreciation":102000,"equipmentNet":408000,"wages":230000,"rent":80000,"netIncome":188000,"totalAssets":1604000,"totalLiabilities":470000,"totalEquity":1134000}},"explanation":"販売を売上180,000円と売上原価110,000円に分けて計上し、商品残高は170,000円。除却損は取得原価200,000円から累計額140,000円を引いた60,000円。残存備品の期首帳簿価額510,000円×20％＝償却費102,000円。未払給料30,000円を追加し、翌期家賃16,000円は当期費用から除く。税金50,000円を費用・負債に計上。当期純利益は188,000円、資産1,604,000円＝負債470,000円＋純資産1,134,000円。除却済み備品を再償却しないこと、販売時に原価を二重計上しないこと。","postExamStory":{"pass":"決算資料を根拠に報告できる段階に到達した。最終確認へ進む。","retry":"未処理取引と決算整理を分けて確認し、誤りのあった論点を復習する。報告書の確定はまだ行わない。"}}
+  ]);
+  const fullDraftDigests = Object.freeze({"FY27-X-ADD-01":"7e1dedf6a8ebf3d44332bc9f8a31bb43f9d359bc37b267dda742755f9f30872b","FY27-X-ADD-02":"40c20b84e70c6a37307bd1d2b535babcd3d522ea5121164727655029f5fc4a06","FY27-X-ADD-03":"ee8beaabcd09f722ff29740ce5485334958f0eb2a58d8aa2b52c46bfda64642c","FY27-X-ADD-04":"3f52a0751ea0a8e2c49c8ad278fa6cc821e3cef30dd024327e35015cb6fa6c9d","FY27-X-ADD-05":"214522e02989a33e1f62bab2038e1cc78bd6fa34bfa69822040fe8cf1aa23987","FY27-X-ADD-06":"00391c36585cdce7e43b35df4f1fd8c510fbafeab32093eb32104f4471235457","FY27-X-ADD-07":"cfe25ecfac0d4226e4c390497ab35177845fbf5c24ac5d2bc0bba0fa81fcb36b","FY27-X-ADD-08":"675cf4d396d0709ceb9c9f30159bcec9ff03d68e47a8d87426475a2f6c518b7a","FY27-X-ADD-09":"d8443b2db26c4378e5e187278ec6e649c81791f36e7b17d5a4f7fa7312b74dae","FY27-X-ADD-10":"124e59c95a59eb2a129f4af6c0f7c54e1847116db6c3477402bfb3b8d430ecea","FY27-X-ADD-11":"420d1407b1c029fa223dbfd78f42928c8402f0a6862d717714e19a387d6689fc","FY27-X-ADD-12":"75d660d5162b91bb6cd38d336398e2cc563a4773635a79bd444b8bad5c9ccf7c","FY27-X-ADD-13":"3979a43fd01613a25b3af8eb0e35910e5bfd1cdda1404f041d4da3ae1b024464","FY27-X-ADD-14":"a73c9ce33566300996606aed3cd2daaf306a2d174085b49e97b66515ea3c587d","FY27-X-ADD-15":"251cdab464cc93ba0417f25de297437724dfba36493d5af80a2c0630ee33a232","FY27-X-ADD-16":"651586524f368dd161a0913c43e4be0a306c3a4e2bdf5e1dfff31309af7d1b15","FY27-X-ADD-17":"b803c59e98d9892f92208526bd9e13a50be27e91bb33087f2a68ed24ae464d9c","FY27-X-ADD-18":"2cf8f50e24768820fb9677f1a1b10236f37b1d97e7ecbaa03042ff159198cea2","FY27-X-ADD-19":"e704e37a30edaa2bd41110625d3551401be8bb0f92b8fcace22d29681162ec88","FY27-X-COMP-A":"0bf8376b3ead79884b3f960e7e68f807cacb107847dc11003d5f26d718c20187","FY27-X-COMP-B":"903130601d7ae64f71f621e560ff59468290e063c2b9752e0c757308640e40df","FY27-X-COMP-C":"44a98664df7d5773495c02d293d95d363513023f2561c2ad256ba5a44d162a4b"});
+  const issuedFullDraftCatalogs = new WeakSet();
+  const fullDraftDerive = (() => {
+    const assert = requireFact;
+const amounts=q=>[...q.question.matchAll(/([\d,]+)円/g)].map(m=>Number(m[1].replaceAll(',','')));
+const percent=q=>Number(q.question.match(/([\d.]+)％/)[1])/100;
+const rows=(...pairs)=>pairs.map(([account,amount])=>({account,amount}));
+const pair=(d,c)=>({debit:rows(...d),credit:rows(...c)});
+const single=(d,c,n)=>pair([[d,n]],[[c,n]]);
+// Separate visible-question derivation; never reads q.answer.
+const derives=[
+(q,[a,b])=>single('減価償却費','備品減価償却累計額',(a-b)*percent(q)),
+(q,[a])=>single('普通預金','資本金',a),
+(q,[a])=>single('買掛金','仕入',a),
+(q,[a])=>single('電子記録債権','売掛金',a),
+(q,[a,b])=>pair([['通信費',a],['旅費交通費',b]],[['普通預金',a+b]]),
+(q,[a])=>pair([['売掛金',a+a*percent(q)]],[['売上',a],['仮受消費税',a*percent(q)]]),
+(q,[a,b])=>pair([['備品減価償却累計額',b],['固定資産除却損',a-b]],[['備品',a]]),
+(q,[a,b])=>single('雑損','現金',a-b),
+(q,[a,b])=>pair([['借入金',a],['支払利息',b]],[['普通預金',a+b]]),
+(q,[a])=>single('売上','売掛金',a),
+(q,[a])=>single('買掛金','電子記録債務',a),
+(q,[a])=>single('立替金','現金',a),
+(q,[cost,price])=>{const units=Number(q.question.match(/商品(\d+)個/)[1]);return pair([['現金',units*price],['売上原価',units*cost]],[['売上',units*price],['商品',units*cost]])},
+(q,[a])=>single('普通預金','前受金',a),
+(q,[a])=>single('前払金','普通預金',a),
+(q,[a,b])=>single('備品','普通預金',a+b),
+(q,[a])=>pair([['仕入',a],['仮払消費税',a*percent(q)]],[['買掛金',a+a*percent(q)]]),
+(q,[a,b])=>single('貸倒引当金繰入','貸倒引当金',a*percent(q)-b),
+(q,[a])=>single('未払利息','支払利息',a)
+];
+
+const accountNames={cash:'現金',ar:'売掛金',inventory:'商品',equipment:'備品',accum:'備品減価償却累計額',ap:'買掛金',capital:'資本金',sales:'売上',cost:'売上原価',wages:'給料',rent:'支払家賃',depreciation:'減価償却費',disposal:'固定資産除却損',wagesPayable:'未払給料',prepaid:'前払家賃',tax:'法人税等',taxPayable:'未払法人税等'};
+function deriveComprehensive(q){
+  // Reconstruct ledger from the visible material, never the authored answer.
+  const tb=Object.fromEntries(q.materials[0].rows.map(r=>[Object.keys(accountNames).find(k=>accountNames[k]===r.account),r.debit-r.credit]));
+  assert(!Object.hasOwn(tb,'undefined'));assert.equal(Object.values(tb).reduce((s,n)=>s+n,0),0);
+  const num=s=>[...s.matchAll(/([0-9,]+)円/g)].map(m=>Number(m[1].replaceAll(',','')));
+  const lines=q.materials[1].rows.map(r=>r.text);const [sale,cost]=num(lines[0]),[discard,discardAccum]=num(lines[1]),[depBase,depAccum]=num(lines[2]),rate=Number(lines[2].match(/([0-9]+)％/)[1])/100,[wages]=num(lines[3]),[prepaid]=num(lines[4]),[tax]=num(lines[5]);
+  const d=(depBase-depAccum)*rate;
+  assert.equal(tb.equipment,depBase+discard);assert.equal(-tb.accum,depAccum+discardAccum);
+  assert(cost<=tb.inventory);assert(discardAccum<=discard);
+  const ledger={...tb};const post=(debits,credits)=>{assert.equal(debits.reduce((n,x)=>n+x[1],0),credits.reduce((n,x)=>n+x[1],0));for(const [k,v] of debits)ledger[k]=(ledger[k]||0)+v;for(const [k,v] of credits)ledger[k]=(ledger[k]||0)-v;};
+  post([[lines[0].includes('現金で受け取')?'cash':'ar',sale]], [['sales',sale]]);post([['cost',cost]],[['inventory',cost]]);post([['accum',discardAccum],['disposal',discard-discardAccum]],[['equipment',discard]]);post([['depreciation',d]],[['accum',d]]);post([['wages',wages]],[['wagesPayable',wages]]);post([['prepaid',prepaid]],[['rent',prepaid]]);post([['tax',tax]],[['taxPayable',tax]]);
+  assert.equal(Object.values(ledger).reduce((s,n)=>s+n,0),0);
+  const net=-ledger.sales-ledger.cost-ledger.wages-ledger.rent-ledger.depreciation-ledger.disposal-ledger.tax;
+  const assets=ledger.cash+ledger.ar+ledger.inventory+ledger.equipment+ledger.accum+ledger.prepaid;
+  const liabilities=-ledger.ap-ledger.wagesPayable-ledger.taxPayable;
+  const expected={sales:-ledger.sales,cost:ledger.cost,inventory:ledger.inventory,disposal:ledger.disposal,depreciation:ledger.depreciation,equipmentNet:ledger.equipment+ledger.accum,wages:ledger.wages,rent:ledger.rent,netIncome:net,totalAssets:assets,totalLiabilities:liabilities,totalEquity:-ledger.capital+net};
+  assert.equal(assets,liabilities+expected.totalEquity);return {cells:expected};
+}
+
+    return (q, index) => index < 19 ? derives[index](q,amounts(q)) : deriveComprehensive(q);
+  })();
+  function inspectFullDraft(id) {
+    const q=fullDraftSources.find(q=>q.id===id);return q?clone(q):null;
+  }
+  async function verifyFullDraft(year, input) {
+    try {
+      if(year!=='FY2027'||!input||!Object.hasOwn(fullDraftDigests,input.id)||!root.crypto?.subtle)return null;
+      const serialized=canonicalDraft(input),source=JSON.parse(serialized),id=source.id;
+      const digest=[...new Uint8Array(await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(serialized)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+      if(digest!==fullDraftDigests[id]||source.examReadiness!=='NOT_APPROVED'||source.learningRole!=='transfer')return null;
+      const index=fullDraftSources.findIndex(q=>q.id===id);
+      if(canonicalDraft(fullDraftDerive(source,index))!==canonicalDraft(source.answer))return null;
+      // Build presentation only from authenticated visible data. Explicit order
+      // is required because canonical JSON key order is not table column order.
+      if(source.type==='comprehensive'){
+        const tb=source.materials[0].rows,adjustments=source.materials[1].rows;
+        const side=k=>tb.filter(r=>r[k]!==0).map(r=>r.account+String(r[k])).join('、');
+        const total=k=>tb.reduce((n,r)=>n+r[k],0);
+        source.materials=[{'資料区分':'整理前残高試算表','借方':side('debit'),'貸方':side('credit'),'借方合計':total('debit'),'貸方合計':total('credit')},{'資料区分':'決算整理事項','内容':adjustments.map(r=>r.text).join('／')}];
+        source.table.rows=source.table.rows.map(r=>({item:r.item,amount:r.amount}));
+      } else {
+        source.chapter=12;source.difficulty='advanced';
+        // Exam display uses a generic heading; topic belongs in post-exam review.
+      }
+      const contentVersion=`FY2027:${id}:full-r3:${digest}`;
+      deepFreeze(source);verifiedDrafts.set(source,contentVersion);
+      return Object.freeze({status:'VERIFIED_DRAFT_NOT_APPROVED',year,usage:'exam-only-draft',contentVersion,question:source});
+    } catch {return null;}
+  }
+  async function prepareFY2027FullDraftCatalog() {
+    try {
+      const base=await prepareFY2027DraftCatalog();if(!base)return null;
+      const questions={...base.questions},metadata={...base.metadata},knowledgeLinks={...base.knowledgeLinks},prerequisites={...base.prerequisites},mockCandidates=[...base.mockCandidates];
+      for(const raw of fullDraftSources){
+        if(Object.hasOwn(questions,raw.id))return null;
+        const v=await verifyFullDraft('FY2027',raw);if(!v)return null;
+        questions[raw.id]=v.question;metadata[raw.id]={usage:v.usage,contentVersion:v.contentVersion,approved:false};knowledgeLinks[raw.id]={};prerequisites[raw.id]=[];mockCandidates.push(raw.id);
+      }
+      if(Object.keys(questions).length!==342||mockCandidates.length!==102||new Set(mockCandidates).size!==102)return null;
+      const result=deepFreeze({...base,questions,metadata,knowledgeLinks,prerequisites,mockCandidates,audit:{...base.audit,verifiedFullDraft:22,officialApproved:0}});
+      annualCatalogs.add(result.questions);issuedDraftCatalogs.add(result);issuedFullDraftCatalogs.add(result);
+      annualScenes.set(result.questions,annualScenes.get(base.questions));
+      for(const id of Object.keys(fullDraftDigests))annualNavigation.set(result.questions[id],Object.freeze({links:result.knowledgeLinks[id],prerequisites:result.prerequisites[id],usage:'exam-only-draft'}));
+      return result;
+    } catch {return null;}
+  }
   // No caller-supplied approval list, URL, clock or saved flag can activate FY2027.
   // Historical validation remains bound to the year of the original session.
   const registry = Object.freeze({
@@ -1345,7 +1484,10 @@
     candidateIds() { return Object.keys(candidate); },
     inspectEditorialDraft,
     // A fixed exam-only ID cannot become practice content by losing its flags.
-    isExamOnly(id) { return typeof id === 'string' && Object.hasOwn(fixedAuthority,id) && fixedAuthority[id].usage === 'exam-only-draft'; },
+    isExamOnly(id) { return typeof id === 'string' && (Object.hasOwn(fixedAuthority,id) && fixedAuthority[id].usage === 'exam-only-draft' || Object.hasOwn(fullDraftDigests,id)); },
+    inspectFullDraft, verifyFullDraft, prepareFY2027FullDraftCatalog,
+    isVerifiedFullDraftCatalog(catalog) { return issuedFullDraftCatalogs.has(catalog); },
+    fullDraftIds() { return Object.keys(fullDraftDigests); },
     authorityDraftIds() { return Object.keys(fixedAuthority); },
     editorialOverlayIds() { return Object.keys(fixedEditorialOverlay); },
     verifyEditorialOverlay, prepareFY2027DraftCatalog,
@@ -1353,7 +1495,7 @@
     isAnnualCatalog(questions) { return annualCatalogs.has(questions); },
     isVerifiedDraftCatalog(catalog) { return issuedDraftCatalogs.has(catalog); },
     scenesForCatalog(questions) { return annualScenes.get(questions) || null; },
-    isExamOnlyInYear(year,id) { return year==='FY2027' && annualMockIds.has(id); },
+    isExamOnlyInYear(year,id) { return year==='FY2027' && (annualMockIds.has(id)||Object.hasOwn(fullDraftDigests,id)); },
     rewardIdentity, rewardKeyIdentity,
     inspectAuthorityDraft, verifyAuthorityDraft, verifiedDraftIdentity,
     identity(id) { return Object.hasOwn(records,id) ? clone(records[id]) : null; },

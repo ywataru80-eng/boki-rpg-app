@@ -41,6 +41,8 @@ jobs:
             sudo sed -i -E 's#https?://[a-z0-9.-]+\.ec2\.archive\.ubuntu\.com/ubuntu#https://archive.ubuntu.com/ubuntu#g' /etc/apt/sources.list.d/ubuntu.sources
           fi
           npx playwright install --with-deps chromium webkit
+      - name: Run verified FY2027 full draft actual form controls
+        run: node .github/visual/run-fy2027-full-draft.js
       - name: Run repeated same-page manual PWA update and old-tab ownership gate
         run: node .github/visual/run-pwa-manual-update.js
       - name: Run Form A independent transfer UI, persistence and PWA gate
