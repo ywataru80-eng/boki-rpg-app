@@ -136,6 +136,7 @@
       }));
     }
     renderQuestion(question, draft, mode = 'story') {
+      this.fullDraftQuestion = null;
       this.questionMode = mode;
       const hintSupport = this.byId('protected-learning'); if (hintSupport) hintSupport.hidden = mode === 'exam';
       const answerAccounts = new Set(question.type === 'journal'
@@ -712,6 +713,27 @@
       const totals = question.table.rows.filter(row => row.section === '合計');
       appendTotal(totals[0]?.account || '資産合計', totals[0]?.inputCellId); appendTotal(totals[1]?.account || '負債・純資産合計', totals[1]?.inputCellId);
       wrap.append(table); return wrap;
+    }
+    // FY2027 R3 draft uses the existing exam controls without exposing topic,
+    // required row count, answer or post-exam story before completion.
+    renderFullDraftExamQuestion(catalog, id, draft = {}) {
+      if (!root.CurriculumRegistry?.isVerifiedFullDraftCatalog?.(catalog) || !catalog.mockCandidates.includes(id) || !catalog.questions[id]) return false;
+      const question = catalog.questions[id];
+      this.resetLearningSurfaces();
+      this.renderQuestion(question, draft, 'exam');
+      this.byId('q-category').textContent = question.type === 'journal' ? '第1問｜仕訳' : question.type === 'ledger' ? '第2問｜帳簿' : '第3問｜決算';
+      this.fullDraftQuestion = {catalog,id};
+      return true;
+    }
+    readFullDraftExamAnswer(catalog, id) {
+      if (!root.CurriculumRegistry?.isVerifiedFullDraftCatalog?.(catalog) || !catalog.mockCandidates.includes(id)) return null;
+      const question=catalog.questions[id];
+      if (!question || this.questionMode !== 'exam' || this.fullDraftQuestion?.catalog !== catalog || this.fullDraftQuestion.id !== id) return null;
+      // Preserve blank amounts instead of NaN; the R3 engine validates and
+      // normalizes raw text without weakening the existing FY2026 view contract.
+      if (question.type !== 'journal') return this.readAnswer(question);
+      const side = name => [...this.document.querySelectorAll(`.${name}-account`)].map((account,index)=>({account:account.value,amount:this.document.querySelectorAll(`.${name}-amount`)[index].value.trim()})).filter(row=>row.account||row.amount);
+      return {debit:side('debit'),credit:side('credit')};
     }
     readAnswer(question) {
       if (question.type !== 'journal') { const cells = {}; this.document.querySelectorAll('.table-input').forEach(input => { cells[input.dataset.cellId] = input.value; }); return { cells }; }

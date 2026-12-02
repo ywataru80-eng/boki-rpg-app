@@ -1,6 +1,6 @@
 {
-  "release": "20261201-256",
-  "previousRelease": "20261130-255",
+  "release": "20261201-257",
+  "previousRelease": "20261201-256",
   "assets": {
     "css/style.css": "f98961d88ca7fc4b89985ca1df3bd78d7d7e451319eefe7fdcbaa13422b57d70",
     "data/accounting-domain.js": "3c488f3348184bc68c132688b9b797c3d77f3a3a32420ff1ba257659ace6a648",
@@ -14,7 +14,7 @@
     "js/explanation-formulas.js": "a637b2ed85953400a1450cdfa7450ff3dcb10dbc48911dd69bf82a38e17ccfa2",
     "js/explanation-model.js": "4a5d6ee4cd8f93e04c0a0ca29de0c7c57a54c6822bf77a594f87fafa36782d58",
     "js/explanation-design-system.js": "4ed83c9430a0d9ef4d8687733a77668f5c0a09b2f92d293db748f5e1156683f6",
-    "js/view.js": "0061af927f4719c2d2a06cdd031f5cc20df61cc525d55d9570c7f619032ec652",
+    "js/view.js": "6d368271f3ba3cba53dc4aff9a1da6eaa16af3197959ecc4a8e995dc2039174a",
     "js/controller.js": "15a2042eb00090c734f7ef15f7cc86e941de575f0f9e0f4544f4e8b2f99f6b2f",
     "js/app.js": "f0cef548e08affeeb0215d2392e72c84b4404d00d1e470cfe093a19fd02d0325",
     "data/form-a.json": "8d980909e2dccd532bb9f23b6908bcd49fb8b9fdef7fc661afc72799d2a77bc1",
@@ -22,11 +22,12 @@
     "js/form-a-store.js": "13b5fd463de71b4a0536d7f5813abd21ca35303ada5334835f1fcc36622313b6",
     "js/form-a.js": "7724b8e15e41d38499b6647c9498e42272a5c27faecb8c853bf33947f9faaf58",
     "css/form-a.css": "3ba52dc986d720c5244636b3e866fadd4d71d4587fffcc3750e7438ff8e09369",
-    "data/fy2027-curriculum.js": "312d97d22a098fec3b5cb166d3da9f627b52b1dde4e46128ac4a1640e7873b2d",
+    "data/fy2027-curriculum.js": "5bb511dc462c0de9d72aa4fb7f83d1cc33274750744ba8b5bbce5b7f97efcf56",
     "js/annual-storage.js": "893094b0b4c684f5f5e554b90e85a9dad0a9c4f2a5d50910c2ec979e56599a5c",
-    "js/fy2027-exam-draft.js": "24aab2d8825f494240ae36a15dbb873e094cd9294a69105a04d4c5057450c3fb"
+    "js/fy2027-exam-draft.js": "24aab2d8825f494240ae36a15dbb873e094cd9294a69105a04d4c5057450c3fb",
+    "js/fy2027-exam-full-draft.js": "cbe68990d15a75e00461141e2cf7909c2defc970d989e2f4555f6379812744a1"
   },
   "pages": {
-    "form-a.html": "600bc51e5f3b040d5cd382e1e91738648bcff5746dd1c42c74e43873dfc190ed"
+    "form-a.html": "30a1cd6acf48657456f096f874c6fbd4da46a9ce8661d5c26028c9d130247367"
   }
 }
