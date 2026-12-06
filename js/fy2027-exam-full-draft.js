@@ -154,9 +154,18 @@
           });
           if(outcome.deadline)throw Error('invalid exam answer or deadline');return outcome.attempt;
         },
-        complete(id,revision,at,{confirmIncomplete=false}={}){return change(j=>{
+        complete(id,revision,at,{confirmIncomplete=false,finalAnswer}={}){return change(j=>{
           const recorded=j.history.find(h=>h.attemptId===id);if(recorded)return recorded;
-          const a=active(j,id,revision),receipt=finish(a.session,now(j,at),confirmIncomplete);if(!receipt)throw Error('confirm incomplete exam or wait for deadline');
+          const a=active(j,id,revision),observed=now(j,at);let session=a.session;
+          // The final answer and receipt share one journal commit. Input read at
+          // or after the deadline is never admitted, even if confirmation began earlier.
+          if(observed<session.endAt&&finalAnswer!==undefined){
+            if(confirmIncomplete!==true)throw Error('confirm incomplete exam or wait for deadline');
+            if(!keys(finalAnswer,['id','value']))throw Error('invalid exam input');
+            session=submit(session,finalAnswer.id,finalAnswer.value,observed);
+            if(!session)throw Error('invalid exam input');
+          }
+          const receipt=finish(session,observed,confirmIncomplete);if(!receipt)throw Error('confirm incomplete exam or wait for deadline');
           const result={attemptId:id,receipt};j.history.push(result);j.active=null;return result;
         });}
       });
@@ -191,9 +200,14 @@
         save(){return status(saveCurrent());},
         move(index){const a=active();if(!Number.isSafeInteger(index)||index<0||index>=a.session.ids.length)throw Error('invalid exam position');return render(saveCurrent(),index);},
         complete({confirm=false}={}){
-          let a=active(),at=clock();
-          if(!deadline(a,at)){if(confirm!==true)throw Error('exam completion confirmation');a=saveCurrent();at=clock();}
-          const r=journal.complete(a.attemptId,a.revision,at,{confirmIncomplete:confirm===true});displayed=null;return r;
+          const a=active();let at=clock(),finalAnswer;
+          if(!deadline(a,at)){
+            if(confirm!==true)throw Error('exam completion confirmation');
+            if(!displayed||displayed.attemptId!==a.attemptId||displayed.revision!==a.revision)throw Error('stale exam view');
+            finalAnswer={id:displayed.id,value:view.readFullDraftExamAnswer(catalog,displayed.id)};
+            at=clock();
+          }
+          const r=journal.complete(a.attemptId,a.revision,at,{confirmIncomplete:confirm===true,finalAnswer});displayed=null;return r;
         },
         tick(){const a=active(),at=clock();if(!deadline(a,at))return status(a);const r=journal.complete(a.attemptId,a.revision,at);displayed=null;return r;},
         exportBackup:journal.exportBackup,

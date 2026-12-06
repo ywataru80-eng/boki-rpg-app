@@ -1,6 +1,6 @@
 {
-  "release": "20261201-257",
-  "previousRelease": "20261201-256",
+  "release": "20261204-258",
+  "previousRelease": "20261201-257",
   "assets": {
     "css/style.css": "f98961d88ca7fc4b89985ca1df3bd78d7d7e451319eefe7fdcbaa13422b57d70",
     "data/accounting-domain.js": "3c488f3348184bc68c132688b9b797c3d77f3a3a32420ff1ba257659ace6a648",
@@ -25,9 +25,9 @@
     "data/fy2027-curriculum.js": "5bb511dc462c0de9d72aa4fb7f83d1cc33274750744ba8b5bbce5b7f97efcf56",
     "js/annual-storage.js": "893094b0b4c684f5f5e554b90e85a9dad0a9c4f2a5d50910c2ec979e56599a5c",
     "js/fy2027-exam-draft.js": "24aab2d8825f494240ae36a15dbb873e094cd9294a69105a04d4c5057450c3fb",
-    "js/fy2027-exam-full-draft.js": "cbe68990d15a75e00461141e2cf7909c2defc970d989e2f4555f6379812744a1"
+    "js/fy2027-exam-full-draft.js": "959be4bb8a23b75e9763c798cbbfec612576cabc7552d65ff546403b083cd26c"
   },
   "pages": {
-    "form-a.html": "30a1cd6acf48657456f096f874c6fbd4da46a9ce8661d5c26028c9d130247367"
+    "form-a.html": "dcdc8326815cf45f95a06a63863eb0aa5efe28a4cc80d7e37248927832664f56"
   }
 }
