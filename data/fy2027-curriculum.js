@@ -1475,6 +1475,57 @@ function deriveComprehensive(q){
       return result;
     } catch {return null;}
   }
+  // Admission review is deliberately separate from activation. A record that
+  // matches a review subject is not an approval, nor proof of its provenance.
+  const admissionReviewPackets = new WeakMap();
+  const reviewHash = async value => [...new Uint8Array(await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonicalDraft(value))))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  async function prepareFY2027AdmissionReview(catalog) {
+    try {
+      if (!issuedFullDraftCatalogs.has(catalog) || !root.crypto?.subtle) return null;
+      const cached = admissionReviewPackets.get(catalog);
+      if (cached) return cached;
+      const mock = new Set(catalog.mockCandidates), rows = [];
+      for (const id of Object.keys(catalog.questions).sort()) {
+        const question = catalog.questions[id], metadata = catalog.metadata[id];
+        if (metadata.approved !== false) return null;
+        const usage = mock.has(id) ? 'exam-only' : metadata.usage === 'supplemental-draft' ? 'supplemental' : 'learning';
+        const authority = metadata.contentVersion || metadata.contentDigest;
+        if (typeof authority !== 'string' || !authority) return null;
+        const subject = {year:'FY2027',id,usage,authority,question,metadata,links:catalog.knowledgeLinks[id],prerequisites:catalog.prerequisites[id],rewardIdentity:rewardIdentity(id)};
+        rows.push({id,usage,authority,subjectSha256:await reviewHash(subject)});
+      }
+      if (rows.length!==342 || rows.filter(r=>r.usage==='exam-only').length!==102 || rows.filter(r=>r.usage==='supplemental').length!==2) return null;
+      const review = deepFreeze({year:'FY2027',status:'REVIEW_SUBJECTS_NOT_APPROVED',catalogSha256:await reviewHash(rows),rows,officialApproved:0});
+      admissionReviewPackets.set(catalog,review);
+      return review;
+    } catch {return null;}
+  }
+  // Evidence references are only matched to exact subjects. Even a complete
+  // set of PASS reports cannot activate a year; external provenance and actual
+  // scope/accounting/editorial decisions must be reviewed separately.
+  async function matchFY2027AdmissionRecords(catalog, input) {
+    try {
+      const review = await prepareFY2027AdmissionReview(catalog);
+      if (!review) return null;
+      const record = JSON.parse(canonicalDraft(input));
+      const exact = (obj,keys) => obj && typeof obj==='object' && !Array.isArray(obj) && Object.keys(obj).length===keys.length && keys.every(k=>Object.hasOwn(obj,k));
+      const digest = s => typeof s==='string' && /^[a-f0-9]{64}$/.test(s);
+      if (!exact(record,['year','catalogSha256','records']) || record.year!=='FY2027' || record.catalogSha256!==review.catalogSha256 || !Array.isArray(record.records) || record.records.length>review.rows.length) return null;
+      const byId = new Map(review.rows.map(r=>[r.id,r])), seen = new Set(), matched = [], nonPassing = [];
+      for (const row of record.records) {
+        if (!exact(row,['id','usage','subjectSha256','scope','accounting','editorial'])) return null;
+        const subject=byId.get(row.id);
+        if (!subject || seen.has(row.id) || row.usage!==subject.usage || row.subjectSha256!==subject.subjectSha256) return null;
+        seen.add(row.id);
+        for (const kind of ['scope','accounting','editorial']) {
+          const evidence=row[kind];
+          if (!exact(evidence,['result','artifactSha256']) || !['PASS','FAIL'].includes(evidence.result) || !digest(evidence.artifactSha256)) return null;
+        }
+        if (['scope','accounting','editorial'].every(k=>row[k].result==='PASS')) matched.push(row.id);else nonPassing.push(row.id);
+      }
+      return deepFreeze({status:'RECORDS_MATCHED_NOT_APPROVED',catalogSha256:review.catalogSha256,reportedPassIds:matched.sort(),reportedFailIds:nonPassing.sort(),pendingIds:review.rows.filter(r=>!seen.has(r.id)).map(r=>r.id),officialApproved:0});
+    } catch {return null;}
+  }
   // No caller-supplied approval list, URL, clock or saved flag can activate FY2027.
   // Historical validation remains bound to the year of the original session.
   const registry = Object.freeze({
@@ -1499,6 +1550,7 @@ function deriveComprehensive(q){
     rewardIdentity, rewardKeyIdentity,
     inspectAuthorityDraft, verifyAuthorityDraft, verifiedDraftIdentity,
     identity(id) { return Object.hasOwn(records,id) ? clone(records[id]) : null; },
+    prepareFY2027AdmissionReview, matchFY2027AdmissionRecords,
     officialFY2027Ids() { return []; }
   });
   Object.defineProperty(root,'CurriculumRegistry',{value:registry,writable:false,configurable:false});
