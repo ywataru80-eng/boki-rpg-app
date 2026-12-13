@@ -82,7 +82,8 @@ jobs:
             '20261201-257': 'scripts/validate-fy2027-full-draft-successor-257.cjs',
             '20261204-258': 'scripts/validate-fy2027-final-submit-successor-258.cjs',
             '20261207-259': 'scripts/validate-fy2027-admission-successor-259.cjs',
-            '20261213-260': 'scripts/validate-issue259-input-successor-260.cjs'
+            '20261213-260': 'scripts/validate-issue259-input-successor-260.cjs',
+            '20261213-261': 'scripts/validate-issue259-rows-successor-261.cjs'
           });
           const script = validators[manifest.release];
           assert(script, 'unknown release: '+manifest.release);
