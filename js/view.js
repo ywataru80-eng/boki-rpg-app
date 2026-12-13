@@ -33,9 +33,17 @@
     if (glyphs <= 10) return 14;
     return 13;
   };
+  // Canonical serialization sorts object keys. A named column contract must
+  // control rendering, while legacy tables with display-only headers stay positional.
+  const rowValues = (table, row) => {
+    const keys = table.columns;
+    return keys?.length === Object.keys(row).length && new Set(keys).size === keys.length &&
+      keys.every(key => Object.prototype.hasOwnProperty.call(row, key))
+      ? keys.map(key => row[key]) : Object.values(row);
+  };
   const genericTableInputCharacters = question => {
     const widths=new Map(); let inputIndex=0;
-    for(const row of question.table?.rows||[]) Object.values(row).forEach((value,columnIndex)=>{
+    for(const row of question.table?.rows||[]) rowValues(question.table, row).forEach((value,columnIndex)=>{
       if(value!=='入力')return;
       const column=question.table.columns[columnIndex],cellId=question.table.inputCells[inputIndex++];
       if((question.table.inputTypes?.[cellId]||'amount')!=='amount')return;
@@ -570,7 +578,7 @@
       const inputCharacters = genericTableInputCharacters(question);
       if (question.format !== 'eight-column-worksheet') {
         let profileInputIndex = 0;
-        for (const row of question.table.rows || []) Object.values(row).forEach((value, columnIndex) => {
+        for (const row of question.table.rows || []) rowValues(question.table, row).forEach((value, columnIndex) => {
           const column = question.table.columns[columnIndex];
           if (value === '入力') {
             const cellId = question.table.inputCells[profileInputIndex++];
@@ -601,7 +609,7 @@
       }
       const body = table.createTBody(); let inputIndex = 0;
       question.table.rows.forEach(rowData => {
-        const row = body.insertRow(); if (question.type === 'trial_balance' && Object.values(rowData).includes('入力')) row.classList.add('trial-balance-total-row'); if (question.format === 'eight-column-worksheet') row.setAttribute('role', 'row'); Object.values(rowData).forEach((value, columnIndex) => {
+        const row = body.insertRow(); if (question.type === 'trial_balance' && Object.values(rowData).includes('入力')) row.classList.add('trial-balance-total-row'); if (question.format === 'eight-column-worksheet') row.setAttribute('role', 'row'); rowValues(question.table, rowData).forEach((value, columnIndex) => {
           const cell = row.insertCell();
           if (question.format !== 'eight-column-worksheet') { cell.dataset.columnKey = question.table.columns[columnIndex]; cell.dataset.columnType = columnTypes.get(question.table.columns[columnIndex]); }
           if (question.format === 'eight-column-worksheet') cell.setAttribute('role', 'gridcell');
@@ -610,6 +618,16 @@
             const id = question.table.inputCells[inputIndex++]; const inputType = question.table.inputTypes?.[id] || 'amount';
             const metadata = question.table.inputMetadata?.[id]; const label = metadata?.label || this.cellLabel(question, id);
             const input = inputType === 'amount' ? this.makeAmount('table-input', `${label}（金額）`, draft.cells?.[id] ?? '') : inputType === 'date' ? this.makeShortDateInput('table-input', label, draft.cells?.[id] ?? '') : this.makeText('table-input', label, draft.cells?.[id] ?? '');
+            // The closing statement requests profit or loss. Use the field contract,
+            // never the sign of the correct answer, to decide which controls to offer.
+            if (question.type === 'comprehensive' && question.format === 'exam-question-3' &&
+                id === 'netIncome' && inputType === 'amount' && label.includes('損失は負')) {
+              input.dataset.signedAmount = 'true';
+              input.setAttribute('pattern', '-?' + input.getAttribute('pattern'));
+              if (!input.readOnly) input.setAttribute('inputmode', 'text');
+              input.setAttribute('title', '損失は先頭にマイナスを付けます。電卓では 0 から金額を引いて反映します。');
+              input.placeholder = '損失は負';
+            }
             if (inputType === 'amount') cell.classList.add('amount-cell');
             if (inputType === 'amount') cell.style.setProperty('--column-input-ch', `${inputCharacters.get(question.table.columns[columnIndex]) || 9}ch`);
             input.dataset.cellId = id; input.dataset.inputType = inputType; if (inputType === 'date') { const line = this.document.createElement('div'); line.className = 'table-date-input-line'; line.append(input, this.makeDatePicker(input, label)); cell.append(line); } else cell.append(input);
@@ -735,8 +753,19 @@
       const side = name => [...this.document.querySelectorAll(`.${name}-account`)].map((account,index)=>({account:account.value,amount:this.document.querySelectorAll(`.${name}-amount`)[index].value.trim()})).filter(row=>row.account||row.amount);
       return {debit:side('debit'),credit:side('credit')};
     }
-    readAnswer(question) {
-      if (question.type !== 'journal') { const cells = {}; this.document.querySelectorAll('.table-input').forEach(input => { cells[input.dataset.cellId] = input.value; }); return { cells }; }
+    readAnswer(question, { draft = false } = {}) {
+      if (question.type !== 'journal') {
+        const cells = {};
+        this.document.querySelectorAll('.table-input').forEach(input => {
+          const id = input.dataset.cellId;
+          // Canonicalize a complete free-text response at entry. Stored attempts
+          // and other text controls keep their original scoring contract.
+          const sameTotal = !draft && question.id === 'L031' && id === 'balancePrinciple' &&
+            /^(一致|一致する|一致します|等しい|等しくなる|同額|同額になる|同じ|同じになる)[。.]?$/u.test(input.value.trim());
+          cells[id] = sameTotal ? '一致' : input.value;
+        });
+        return { cells };
+      }
       const side = name => [...this.document.querySelectorAll(`.${name}-account`)].map((account, index) => {
         const raw = this.document.querySelectorAll(`.${name}-amount`)[index].value.trim();
         const source = normalizeNumber(raw);
