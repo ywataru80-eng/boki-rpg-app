@@ -331,6 +331,21 @@
       const display = this.document.createElement('span'); display.className = 'journal-account-display'; display.setAttribute('aria-hidden', 'true');
       control.append(select, display); this.updateSelectTitle(select); return control;
     }
+    journalRowChoices(question, side, account, mode, saved) {
+      const controller = root.AppController;
+      if (mode === 'exam' || question.answer[side].length < 2) return controller.accountChoices(question, account, mode);
+      const lines = question.answer[side];
+      // A compound side may be entered in any order. Use one stable five-option
+      // pool and retain even an incorrect selection from a pre-upgrade draft.
+      const choices = controller.accountChoices(question, undefined, 'exam');
+      // readAnswer omits blank rows, so a saved line can move up on reload.
+      if (saved && !choices.includes(saved) &&
+          lines.some(line => controller.accountChoices(question, line.account, mode).includes(saved))) {
+        const spare = choices.findIndex(name => !lines.some(line => line.account === name));
+        if (spare >= 0) choices[spare] = saved;
+      }
+      return choices;
+    }
     renderJournal(question, draft = {}, mode = 'story') {
       const container = this.byId('journal-container'); container.replaceChildren();
       if (mode === 'exam') {
@@ -347,8 +362,12 @@
           const enabled = mode === 'exam' || Boolean(answer);
           const select = this.document.createElement('select'); select.className = `${side}-account`; select.disabled = !enabled;
           select.innerHTML = `<option value="">${enabled ? '--勘定科目--' : '--入力なし--'}</option>`;
-          if (enabled) root.AppController.accountChoices(question, answer?.account, mode).forEach(name => select.append(new Option(name, name)));
-          const saved = draft[side] && draft[side][index]; if (saved) select.value = saved.account;
+          const saved = draft[side] && draft[side][index];
+          if (enabled) {
+            const choices = this.journalRowChoices(question, side, answer?.account, mode, saved?.account);
+            choices.forEach(name => select.append(new Option(name, name)));
+          }
+          if (saved) select.value = saved.account;
           const amount = this.makeAmount(`${side}-amount`, `${side === 'debit' ? '借方' : '貸方'} ${index + 1}行目の金額`, saved ? saved.amount : '');
           if (!enabled) amount.disabled = true;
           row.append(this.journalAccountControl(select), amount);

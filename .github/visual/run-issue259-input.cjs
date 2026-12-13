@@ -124,6 +124,78 @@ const catalogue=(page,evidence)=>page.evaluate(async rows=>{
   return result;
 },Object.fromEntries(Object.entries(evidence.results).map(([k,v])=>[k,v.computed])));
 
+// Cross-check each compound side against the same order-insensitive grader.
+// No submission or persistence on the student account.
+const journalOrders = page => page.evaluate(async () => {
+  const draft = await CurriculumRegistry.prepareFY2027FullDraftCatalog();
+  const view = new AppView(document);
+  const save = () => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]));
+  const initial = save(), counters = [];
+  const permutations = a => a.length < 2 ? [a] :
+    a.flatMap((x, i) => permutations(a.filter((_, j) => i !== j)).map(tail => [x, ...tail]));
+  const sides = ['debit', 'credit'];
+  for (const [year, bank] of [['FY2026', QuestionData], ['FY2027', draft.questions]]) {
+    for (const mode of ['story', 'training', 'review', 'exam']) {
+      let count = 0, restored = 0;
+      for (const q of Object.values(bank)) {
+        if (q.type !== 'journal' || (year === 'FY2027' && mode !== 'exam' && draft.mockCandidates.includes(q.id))) continue;
+        if (q.answer.debit.length + q.answer.credit.length < 3) continue;
+        const check = ok => { if (!ok) throw Error([year, mode, q.id, 'journal row choices'].join(' ')); };
+        function inspect(side, row) {
+          const field = document.querySelectorAll('.' + side + '-account')[row];
+          const options = Array.from(field.options, o => o.value).filter(Boolean);
+          check(!field.disabled && options.length === 5 && new Set(options).size === 5);
+          check(q.answer[side].every(line => options.includes(line.account)));
+          if (mode === 'exam') check(JSON.stringify(options) === JSON.stringify(AppController.accountChoices(q, undefined, 'exam')));
+          return field;
+        }
+        view.renderQuestion(q, {}, mode);
+        for (const side of sides) q.answer[side].forEach((_, i) => inspect(side, i));
+        for (const debit of permutations(q.answer.debit)) for (const credit of permutations(q.answer.credit)) {
+          const ordered = {debit, credit};
+          view.renderQuestion(q, ordered, mode);
+          check(GradingEngine.grade(q, view.readAnswer(q)).correct);
+          const wrong = structuredClone(ordered);
+          wrong.debit[0].amount++; wrong.credit[0].amount++;
+          check(!GradingEngine.grade(q, wrong).correct);
+          count++;
+        }
+        if (mode === 'exam') continue;
+        for (const side of sides) {
+          // A previous release dropped all earlier unanswered lines on save.
+          for (const line of q.answer[side].slice(1)) {
+            for (const account of AppController.accountChoices(q, line.account, mode)) {
+              const compact = {[side]: [{account, amount: 6000}]};
+              view.renderQuestion(q, compact, mode);
+              check(inspect(side, 0).value === account);
+              const reread = view.readAnswer(q)[side];
+              check(reread.length === 1 && reread[0].amount === 6000 && reread[0].account === account);
+            }
+          }
+          if (q.answer[side].length > 1) {
+            view.renderQuestion(q, {[side]: [{account: 'unlisted-account', amount: 1}]}, mode);
+            check(inspect(side, 0).value === '');
+          }
+        }
+        for (let index = 0; index < 5; index++) {
+          const saved = {};
+          for (const side of sides) saved[side] = q.answer[side].map(line => ({
+            account: AppController.accountChoices(q, line.account, mode)[index], amount: line.amount
+          }));
+          view.renderQuestion(q, saved, mode);
+          for (const side of sides) saved[side].forEach((line, i) => {
+            check(inspect(side, i).value === line.account);
+            restored++;
+          });
+        }
+      }
+      counters.push([count, restored]);
+    }
+  }
+  if (initial !== save() || CurriculumRegistry.active('FY2027')) throw Error('unexpected student state change');
+  return counters;
+});
+
 const assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),http=require('node:http');
 const {chromium}=require('playwright');
@@ -171,6 +243,10 @@ const server=http.createServer((req,res)=>{
       assert.deepEqual([r.alignment,r.invalid,r.errors,r.mismatches,errors],[{},[],{},{},[]]);
       for (const id of ['FY27-C001','FY27-C002','FY27-R-L042','FY27-R-L043']) assert(r.examples[id]);
       console.log(JSON.stringify({browser:browser.version(),width,edges:tests.length,cells:r.cells,approved:r.approved}));
+      const orders = await journalOrders(page);
+      assert.deepEqual(orders, [[116,575],[116,575],[116,575],[116,0],[122,615],[122,615],[122,615],[156,0]]);
+      assert.deepEqual(errors, []);
+      console.log(JSON.stringify({width, orders}));
       await page.close();
     }
   }finally{if(browser)await browser.close();server.close();}
