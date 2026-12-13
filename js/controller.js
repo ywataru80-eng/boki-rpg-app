@@ -326,6 +326,21 @@
       const handlers = { mode: () => this.showMode(action.dataset.mode), start: () => this.start(action.dataset.questionId || this.modeIds()[0], { fresh:action.dataset.startFresh === 'true' }), next: () => this.next(), save: () => this.saveDraft(true), 'hint-1': () => this.showHint(1), 'hint-2': () => this.showHint(2), 'coaching-retry': () => this.beginCoachingRetry(), 'coaching-retry-result': () => this.beginCoachingRetry(), 'reveal-answer': () => this.revealAnswer(), 'open-settings': () => this.openSettings(), 'backup-export': () => this.exportBackup(), 'reset-learning-data': () => this.requestFullReset(), 'reset-year-learning-data':()=>this.requestYearReset(), 'switch-year':()=>this.requestYearSwitch(action.dataset.year), 'tax-calculate': () => this.calculateTax(), 'open-log-analysis': () => this.openLogAnalysis(), 'start-rpg-mission': () => this.startRpgMission(action.dataset.questionId), 'start-boss': () => this.startBoss(action.dataset.boss), 'finish-exam': () => this.finishExam(false), 'exam-home': () => this.leaveExamResult('story'), 'exam-review': () => this.leaveExamResult('review'), 'exam-retry': () => this.retryExam(), 'placement-retake': () => { this.model.resetPlacement(); this.showPlacement(); }, 'placement-skip': () => this.skipPlacement(), calc: () => this.calcKey(action.dataset.calc), 'calc-insert': () => this.insertCalculatorResult(false), 'filter-reset': () => this.resetFilters(), 'retry-mode': () => this.restartAfterGameOver(false), 'review-game-over': () => this.restartAfterGameOver(true), 'open-related': () => this.openRelated(action.dataset.questionId) };
         if (handlers[action.dataset.action]) handlers[action.dataset.action]();
       });
+      // Only regroup separators already present before a single keyboard edit.
+      // A paste or replacement must still pass the complete amount grammar.
+      this.amountEdits = new WeakMap();
+      this.document.addEventListener('beforeinput', event => {
+        const field = event.target;
+        if (!field.matches?.('.amount-input')) return;
+        this.amountEdits.delete(field);
+        if (event.isComposing || field.readOnly) return;
+        const editingDigit = event.inputType === 'insertText' && /^[0-9０-９]$/.test(event.data);
+        const deleting = ['deleteContentBackward', 'deleteContentForward'].includes(event.inputType);
+        if (!editingDigit && !deleting) return;
+        const old = normalizeNumber(field.value);
+        const magnitude = field.dataset.signedAmount === 'true' ? old.replace(/^-/, '') : old;
+        if (magnitude.includes(',') && validAmountText(magnitude)) this.amountEdits.set(field, event.inputType);
+      });
       this.document.addEventListener('input', event => { if (event.target.matches('.amount-input')) this.formatAmount(event.target, event); if (event.target.matches('.amount-input, .table-text-input')) this.saveDraft(false); });
       this.document.addEventListener('focusin', event => {
         if (!event.target.matches('.amount-input:not(:disabled)')) return;
@@ -1451,11 +1466,11 @@
     saveDraft(message) {
       if (!this.currentId) return false;
       if (this.model.state.mode !== 'exam' && ['W','R'].includes(this.learningFlow?.phase)) {
-        this.learningFlow.coachingAnswer = this.view.readAnswer(this.questions[this.currentId]);
+        this.learningFlow.coachingAnswer = this.view.readAnswer(this.questions[this.currentId], { draft: true });
         if (message) { const status = this.document.getElementById('save-status'); status.textContent = '練習中の入力はこの画面だけで保持され、端末には保存されません。'; status.classList.remove('storage-error'); }
         return false;
       }
-      const saved = this.model.setDraft(this.currentId, this.view.readAnswer(this.questions[this.currentId])); if (message) { const status = this.document.getElementById('save-status'); status.textContent = saved ? '入力内容を保存しました。' : '端末へ保存できません。内容はこのセッション中のみ保持されます。'; status.classList.toggle('storage-error', !saved); } return saved;
+      const saved = this.model.setDraft(this.currentId, this.view.readAnswer(this.questions[this.currentId], { draft: true })); if (message) { const status = this.document.getElementById('save-status'); status.textContent = saved ? '入力内容を保存しました。' : '端末へ保存できません。内容はこのセッション中のみ保持されます。'; status.classList.toggle('storage-error', !saved); } return saved;
     }
     submit() {
       if (this.submitting || !this.currentId || !this.questions[this.currentId]) return;
@@ -1629,18 +1644,26 @@
       return true;
     }
     formatAmount(input, event = {}) {
+      const edit = this.amountEdits?.get(input);
+      this.amountEdits?.delete(input);
       if (event.isComposing) return true;
-      const before = normalizeNumber(input.value);
-      if (!validAmountText(before)) { input.setCustomValidity?.('金額は数字、または正しい3桁区切りで入力してください。'); return false; }
+      const signed = input.dataset?.signedAmount === 'true';
+      const raw = normalizeNumber(input.value);
+      const before = signed ? raw.replace(/^[−－]/u, '-') : raw;
+      const negative = signed && before.startsWith('-');
+      const magnitude = negative ? before.slice(1) : before;
+      const regroup = edit && edit === event.inputType && /^[0-9,]*$/.test(magnitude);
+      if ((!regroup && !validAmountText(magnitude)) || (negative && !/[0-9]/.test(magnitude))) { input.setCustomValidity?.('金額は数字、または正しい3桁区切りで入力してください。'); return false; }
       input.setCustomValidity?.('');
       const selectionStart = input.selectionStart ?? before.length;
       const selectionEnd = input.selectionEnd ?? selectionStart;
       const selectionDirection = input.selectionDirection || 'none';
       const digitOffset = position => before.slice(0, position).replace(/\D/g, '').length;
-      const digits = before.replace(/\D/g, '');
-      const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-      const caretAt = offset => {
-        if (offset === 0) return 0;
+      const digits = magnitude.replace(/\D/g, '');
+      const formatted = (negative ? '-' : '') + digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      const caretAt = positionInRaw => {
+        const offset = digitOffset(positionInRaw);
+        if (offset === 0) return negative && positionInRaw > 0 ? 1 : 0;
         let seen = 0;
         for (let position = 0; position < formatted.length; position += 1) {
           if (/\d/.test(formatted[position])) seen += 1;
@@ -1649,7 +1672,7 @@
         return formatted.length;
       };
       input.value = formatted;
-      input.setSelectionRange?.(caretAt(digitOffset(selectionStart)), caretAt(digitOffset(selectionEnd)), selectionDirection);
+      input.setSelectionRange?.(caretAt(selectionStart), caretAt(selectionEnd), selectionDirection);
       return true;
     }
     positionCalculatorNearTarget(input, calculatorPanel = this.document.querySelector?.('.calculator'), preserveScreenPosition = false) {
@@ -1793,7 +1816,8 @@
       }
       const currentAmount = normalizeNumber(input.value).replace(/,/g, '');
       this.clearCalculator();
-      if (/^\d+(?:\.\d+)?$/.test(currentAmount)) this.expression = String(Number(currentAmount));
+      const pattern = input.dataset?.signedAmount === 'true' ? /^-?\d+(?:\.\d+)?$/ : /^\d+(?:\.\d+)?$/;
+      if (pattern.test(currentAmount)) this.expression = String(Number(currentAmount));
       this.updateCalculatorDisplay();
       const target = this.document.getElementById('calculator-target');
       target.textContent = currentAmount
@@ -1824,7 +1848,7 @@
       this.calculatorTarget = target;
       if (shouldCalculate) { try { this.expression = String(root.SafeCalculator.evaluate(this.expression)); } catch (_) { this.expression = 'エラー'; } }
       const amount = Number(this.expression);
-      if (!Number.isFinite(amount) || amount < 0) { this.document.getElementById('calculator-target').textContent = '0以上の計算結果を確認してください'; this.updateCalculatorDisplay(); return; }
+      if (!Number.isFinite(amount) || (amount < 0 && target.dataset?.signedAmount !== 'true')) { this.document.getElementById('calculator-target').textContent = '0以上の計算結果を確認してください'; this.updateCalculatorDisplay(); return; }
       target.value = String(Math.round(amount)); this.formatAmount(target); this.saveDraft(false);
       this.updateCalculatorDisplay();
       this.document.getElementById('calculator-target').textContent = `${target.getAttribute('aria-label')}へ${target.value}円を入力しました`;
