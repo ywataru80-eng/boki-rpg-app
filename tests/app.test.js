@@ -648,6 +648,74 @@ for (const answer of [wrongJ001, browserSandbox.window.QuestionData.J001.answer,
   assert(domText(rows[2].children[2]).includes(answer.credit[0]?.account || '（未入力）'), '貸方科目を右側グループへ表示する');
   assert(domText(rows[2].children[3]).includes(answer.credit[0]?.amount?.toLocaleString('ja-JP') || '—'), '貸方金額を第4列へ表示する');
 }
+// A partial row must have the same value in memory as after a JSON round trip.
+// No JSON clone before validation: it would mask NaN/Infinity in a live draft.
+{
+  const q = browserSandbox.window.QuestionData;
+  const pool = browserSandbox.window.ExamPoolDefinition;
+  const read = (raw, draft, question = q.J007) => new browserSandbox.window.AppView({querySelectorAll: selector => ({
+    '.debit-account': [{value:question.answer.debit[0].account}], '.debit-amount': [{value:raw}],
+    '.credit-account': [{value:''}], '.credit-amount': [{value:''}]
+  }[selector])}).readAnswer(question, {draft});
+  for (const raw of ['', '   ', '1,,2', '未定', '9007199254740993', '9'.repeat(310)]) {
+    for (const draft of [true, false]) {
+      const answer = read(raw, draft);
+      assert.strictEqual(answer.debit.length, 1);
+      assert.strictEqual(answer.debit[0].amount, null, '部分入力の金額は保存可能な欠損値とする');
+      assert.strictEqual(Engine.grade(q.J007, answer).correct, false);
+      assert.strictEqual(Engine.gradeJournalEntry({...maximum, debit:[...maximum.debit, ...answer.debit]}, maximum), false);
+    }
+  }
+  const partial = read('', true);
+  const zero = read('０', true);
+  assert.strictEqual(zero.debit[0].amount, 0);
+  assert.strictEqual(Engine.grade(q.J007, zero).correct, false);
+  for (const [answer, label, message] of [[partial, '—', '未入力'], [zero, '0', '入力した0円']]) {
+    const ticket = journalDomView.journalTable(answer);
+    assert.strictEqual(descendants(ticket,'tr')[2].children[1].textContent, label === '—' ? label : label+'円');
+    assert.strictEqual(ticket.children[1].children[1].children[1].textContent, label);
+    const note = Feedback.diagnoseWrongAnswer(q.J007, answer, {correct:false}).find(row => row.kind === 'amount');
+    assert(note.reason.includes(message), '未入力と0円を区別する');
+  }
+  const runtime = {window:{GradingEngine:Engine, QuestionData:q, ExamPoolDefinition:pool}};
+  for (const file of ['model','rpg','controller']) vm.runInNewContext(fs.readFileSync('js/'+file+'.js','utf8'), runtime);
+  const {ProgressModel:M, RPGModel:R, AppController:C} = runtime.window;
+  const memory = new Map();
+  const store = {getItem:k=>memory.get(k)??null, setItem:(k,v)=>memory.set(k,v), removeItem:k=>memory.delete(k)};
+  const model = new M(q,store,'p',pool), rpg = new R(store,'r');
+  const reload = () => new M(q,store,'p',pool).state;
+  const c = Object.assign(Object.create(C.prototype), {
+    model, rpg, questions:q, currentId:'J007', buildExamIds:()=>pool.slice(0,15),
+    document:{getElementById:()=>null, querySelector:()=>null},
+    view:{readAnswer:(question,options)=>question.id==='J001' ? question.answer : read('',options?.draft,question),
+      show(){}, examResult(){}, updateRpg(){}, result(){}}
+  });
+  assert(c.saveDraft(false));
+  assert(M.validateBackupState(model.state,q,pool), '再読込前から他の問題の記録を妨げない');
+  c.currentId = 'J001';
+  c.learningFlow = {phase:'I'};
+  assert.notStrictEqual(c.submit(),false);
+  const restored = reload();
+  assert(restored.correctIds.includes('J001'));
+  assert.strictEqual(restored.drafts.J007.debit[0].account,'売掛金');
+  assert.strictEqual(restored.drafts.J007.debit[0].amount,null);
+  topologyView.renderJournal(q.J007,restored.drafts.J007,'story');
+  const grid = topologyContainer.children.find(node=>node.className==='journal-grid-scroll');
+  assert.strictEqual(grid.children[1].children[1].value,'', '既存のnull金額は再表示後も空欄');
+  const session = c.ensureExamSession();
+  assert(session);
+  c.currentId = session.ids.find(id=>q[id].type==='journal');
+  assert(c.currentId);
+  assert(c.saveDraft(false));
+  c.updateExamStatus(session.endAt);
+  c.updateExamStatus(session.endAt + 1);
+  const finished = reload();
+  assert.strictEqual(finished.examSession,null);
+  assert.strictEqual(finished.examHistory.length,1);
+  assert.strictEqual(finished.lastExamReview.unansweredCount,15);
+  assert.strictEqual(finished.lastExamReview.points,0);
+  assert.strictEqual(finished.drafts.J007.debit[0].account,'売掛金');
+}
 const mobileJournalTicket = journalDomView.journalTable(browserSandbox.window.QuestionData.J135.answer);
 const mobileJournalSurface = descendants(mobileJournalTicket).find(node => String(node.className || '').split(/\\s+/).includes('journal-review-mobile'));
 assert(mobileJournalSurface, '解説用のモバイル仕訳票を生成する');

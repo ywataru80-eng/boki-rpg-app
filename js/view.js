@@ -368,7 +368,7 @@
             choices.forEach(name => select.append(new Option(name, name)));
           }
           if (saved) select.value = saved.account;
-          const amount = this.makeAmount(`${side}-amount`, `${side === 'debit' ? '借方' : '貸方'} ${index + 1}行目の金額`, saved ? saved.amount : '');
+          const amount = this.makeAmount(`${side}-amount`, `${side === 'debit' ? '借方' : '貸方'} ${index + 1}行目の金額`, saved?.amount ?? '');
           if (!enabled) amount.disabled = true;
           row.append(this.journalAccountControl(select), amount);
         }); grid.append(row);
@@ -788,7 +788,10 @@
       const side = name => [...this.document.querySelectorAll(`.${name}-account`)].map((account, index) => {
         const raw = this.document.querySelectorAll(`.${name}-amount`)[index].value.trim();
         const source = normalizeNumber(raw);
-        return { account: account.value, amount: source === '' || !validAmountText(source) ? Number.NaN : Number(source.replace(/,/g, '')), attempted: Boolean(account.value || raw) };
+        // Both drafts and submitted exam rows enter shared progress. NaN and
+        // Infinity would invalidate that state until the next JSON reload.
+        const amount = source && validAmountText(source) ? Number(source.replace(/,/g, '')) : null;
+        return { account: account.value, amount: Number.isSafeInteger(amount) ? amount : null, attempted: Boolean(account.value || raw) };
       }).filter(item => item.attempted).map(({ account, amount }) => ({ account, amount }));
       return { debit: side('debit'), credit: side('credit') };
     }
@@ -1141,6 +1144,7 @@
       const columnLabels = ['借方科目', '借方金額', '貸方科目', '貸方金額'];
       columnLabels.forEach(label => { const th = this.document.createElement('th'); th.scope = 'col'; th.textContent = label; columnHead.append(th); });
       const body = table.createTBody(); const rows = Math.max(answer.debit.length, answer.credit.length, 1);
+      const displayAmount = (value, unit = '') => value != null && value !== '' && Number.isFinite(Number(value)) ? yen(value) + unit : '—';
 
       const mobile = this.document.createElement('div'); mobile.className = 'journal-review-mobile'; mobile.setAttribute('aria-label', '仕訳票');
       const mobileHeader = this.document.createElement('div'); mobileHeader.className = 'journal-review-header';
@@ -1155,15 +1159,15 @@
           const amount = row.insertCell(); amount.className = 'journal-amount';
           if (!item) { account.textContent = ''; amount.textContent = ''; return; }
           account.append(this.accountLabel(item.account));
-          amount.textContent = Number.isFinite(Number(item.amount)) ? `${yen(item.amount)}円` : '—';
+          amount.textContent = displayAmount(item.amount, '円');
         });
 
         const mobileRow = this.document.createElement('div'); mobileRow.className = 'journal-review-row';
         [
           ['journal-review-account', debit ? (debit.account || '（未入力）') : ''],
-          ['journal-review-amount', debit ? (Number.isFinite(Number(debit.amount)) ? yen(debit.amount) : '—') : ''],
+          ['journal-review-amount', debit ? displayAmount(debit.amount) : ''],
           ['journal-review-account', credit ? (credit.account || '（未入力）') : ''],
-          ['journal-review-amount', credit ? (Number.isFinite(Number(credit.amount)) ? yen(credit.amount) : '—') : '']
+          ['journal-review-amount', credit ? displayAmount(credit.amount) : '']
         ].forEach(([className, text]) => {
           const cell = this.document.createElement('span'); cell.className = `journal-review-cell ${className}`; cell.textContent = text; mobileRow.append(cell);
         });
