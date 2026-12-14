@@ -1,6 +1,6 @@
 {
-  "release": "20261213-261",
-  "previousRelease": "20261213-260",
+  "release": "20261214-262",
+  "previousRelease": "20261213-261",
   "assets": {
     "css/style.css": "f98961d88ca7fc4b89985ca1df3bd78d7d7e451319eefe7fdcbaa13422b57d70",
     "data/accounting-domain.js": "3c488f3348184bc68c132688b9b797c3d77f3a3a32420ff1ba257659ace6a648",
@@ -10,11 +10,11 @@
     "js/model.js": "05aee60b103750cc3252a17566dc6eafb85002f1eb1716f17528fef98c1caa31",
     "js/rpg.js": "bc5827d83667060a054c59c0c76e820bafec50d3617b099d6f0604bf94ed2639",
     "js/engine.js": "a0f94eaa142ce19c07da284d3777a23a2c7af38c7b1eb6591e982ab48de50f78",
-    "js/feedback.js": "56cb973c66f1460c1e0fdc1721cf2161e14952ce359bb1fd3fd11afeb68d595a",
+    "js/feedback.js": "b97fe3f1a8db6771ed05424090f8ea7e156f8daba87a3d78fbb9359190c0a006",
     "js/explanation-formulas.js": "a637b2ed85953400a1450cdfa7450ff3dcb10dbc48911dd69bf82a38e17ccfa2",
     "js/explanation-model.js": "4a5d6ee4cd8f93e04c0a0ca29de0c7c57a54c6822bf77a594f87fafa36782d58",
     "js/explanation-design-system.js": "4ed83c9430a0d9ef4d8687733a77668f5c0a09b2f92d293db748f5e1156683f6",
-    "js/view.js": "b5393a9062e34a75a4cdcd4525674c1f3111295a0297a8ab0165d9436611888c",
+    "js/view.js": "dd363581b239a702a31a714feef65f9982f7f0b2df641753161be2833ad785a7",
     "js/controller.js": "0233d67af587235b8badf29ccd1509586011b5f40ccceeb0568b9417ef36559e",
     "js/app.js": "f0cef548e08affeeb0215d2392e72c84b4404d00d1e470cfe093a19fd02d0325",
     "data/form-a.json": "8d980909e2dccd532bb9f23b6908bcd49fb8b9fdef7fc661afc72799d2a77bc1",
@@ -28,6 +28,6 @@
     "js/fy2027-exam-full-draft.js": "959be4bb8a23b75e9763c798cbbfec612576cabc7552d65ff546403b083cd26c"
   },
   "pages": {
-    "form-a.html": "878020e4dcdd33934ca127c79129cf53a59f7a053e41798d91c3ec2857842596"
+    "form-a.html": "516399185dcfbff537e43a8c2c2a49bcede01e850e6e65b5202c3e40a036342d"
   }
 }

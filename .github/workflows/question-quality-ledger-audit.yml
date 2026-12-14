@@ -1,5 +1,11 @@
 name: Canonical300 quality ledger validation
 on:
+  # The five-minute checkpoint cannot wait for the full verify job.
+  # Run it on that trusted push's completion, retaining the scheduled fallback.
+  workflow_run:
+    workflows: [verify]
+    branches: [main]
+    types: [completed]
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
@@ -83,7 +89,8 @@ jobs:
             '20261204-258': 'scripts/validate-fy2027-final-submit-successor-258.cjs',
             '20261207-259': 'scripts/validate-fy2027-admission-successor-259.cjs',
             '20261213-260': 'scripts/validate-issue259-input-successor-260.cjs',
-            '20261213-261': 'scripts/validate-issue259-rows-successor-261.cjs'
+            '20261213-261': 'scripts/validate-issue259-rows-successor-261.cjs',
+            '20261214-262': 'scripts/validate-issue259-partial-successor-262.cjs'
           });
           const script = validators[manifest.release];
           assert(script, 'unknown release: '+manifest.release);
@@ -120,7 +127,14 @@ jobs:
 
   issue266_autoresume:
     name: Issue 266 resumable checkpoint (not a coding agent)
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_sha == github.sha))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -142,6 +156,15 @@ jobs:
           script: |
             const {owner, repo} = context.repo;
             const issue_number = 266;
+            if (context.eventName === 'workflow_run') {
+              const trigger = context.payload.workflow_run;
+              if (trigger.event !== 'push' || trigger.conclusion !== 'success' ||
+                  trigger.head_branch !== 'main' || trigger.head_sha !== context.sha ||
+                  trigger.head_repository?.full_name !== owner + '/' + repo ||
+                  trigger.path !== '.github/workflows/verify.yml') {
+                throw Error('Untrusted or stale verify run');
+              }
+            }
             const {resume, marker} = require('./scripts/issue266-resume.cjs');
             const git = (...args) => require('node:child_process').execFileSync('git',args,{encoding:'utf8'}).trim();
             const tree = git('rev-parse','HEAD^{tree}');
