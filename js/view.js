@@ -331,6 +331,18 @@
       const display = this.document.createElement('span'); display.className = 'journal-account-display'; display.setAttribute('aria-hidden', 'true');
       control.append(select, display); this.updateSelectTitle(select); return control;
     }
+    restoreAccountChoice(select, question, value) {
+      // A previously saved wrong answer remains readable until corrected,
+      // without adding the retired account to the list of available choices.
+      if (root.AppController.retiredPaperAccount?.(question, value) &&
+          !Array.from(select.options).some(option => option.value === value)) {
+        const prior = new Option(value, value);
+        prior.disabled = true;
+        prior.hidden = true;
+        select.append(prior);
+      }
+      select.value = value;
+    }
     journalRowChoices(question, side, account, mode, saved) {
       const controller = root.AppController;
       if (mode === 'exam' || question.answer[side].length < 2) return controller.accountChoices(question, account, mode);
@@ -367,7 +379,7 @@
             const choices = this.journalRowChoices(question, side, answer?.account, mode, saved?.account);
             choices.forEach(name => select.append(new Option(name, name)));
           }
-          if (saved) select.value = saved.account;
+          if (saved) this.restoreAccountChoice(select, question, saved.account);
           const amount = this.makeAmount(`${side}-amount`, `${side === 'debit' ? '借方' : '貸方'} ${index + 1}行目の金額`, saved?.amount ?? '');
           if (!enabled) amount.disabled = true;
           row.append(this.journalAccountControl(select), amount);
@@ -389,7 +401,7 @@
           input = this.document.createElement('select'); input.className = 'table-input correction-account'; input.setAttribute('aria-label', label);
           input.append(new Option('--勘定科目--', ''));
           root.AppController.accountChoices(question, question.answer.cells[cellId]).forEach(name => input.append(new Option(name, name)));
-          input.value = draft.cells?.[cellId] ?? '';
+          this.restoreAccountChoice(input, question, draft.cells?.[cellId] ?? '');
         } else input = this.makeAmount('table-input correction-amount', `${label}（金額）`, draft.cells?.[cellId] ?? '');
         input.dataset.cellId = cellId; input.dataset.inputType = inputType;
         row.append(inputType === 'account' ? this.journalAccountControl(input) : input);
@@ -414,7 +426,8 @@
         const select = this.document.createElement('select'); select.className = 'table-input journal-book-account'; select.setAttribute('aria-label', label);
         select.append(new Option('--勘定科目--', ''));
         root.AppController.accountChoices(question, question.answer.cells[cellId], mode).forEach(name => select.append(new Option(name, name)));
-        select.value = draft.cells?.[cellId] ?? ''; select.dataset.cellId = cellId; select.dataset.inputType = 'account'; select.dataset.semanticType = 'account';
+        this.restoreAccountChoice(select, question, draft.cells?.[cellId] ?? '');
+        select.dataset.cellId = cellId; select.dataset.inputType = 'account'; select.dataset.semanticType = 'account';
         const updateAmountContext = () => { const name = select.value || '科目'; amountContext.textContent = name; amountContext.title = select.value || '勘定科目を選択してください'; };
         select.addEventListener('change', updateAmountContext); updateAmountContext();
         this.updateSelectTitle(select); return select;

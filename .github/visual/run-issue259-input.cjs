@@ -131,6 +131,27 @@ const journalOrders = page => page.evaluate(async () => {
   const view = new AppView(document);
   const save = () => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]));
   const initial = save(), counters = [];
+  // Saved wrong answers predate the removal of paper-note distractors.
+  for (const [id, selector, value] of [
+    ['J096', '.credit-account', '受取手形'],
+    ['E002', '[data-cell-id="debitAccount"]', '支払手形'],
+    ['FY27-X-ADD-07', '.debit-account', '受取手形']
+  ]) {
+    const q = draft.questions[id], saved = structuredClone(q.answer);
+    const exam = draft.mockCandidates.includes(id);
+    const side = selector === '.credit-account' ? 'credit' : 'debit';
+    if (saved.cells) saved.cells.debitAccount = value;
+    else saved[side][0].account = value;
+    if (exam) view.renderFullDraftExamQuestion(draft, id, saved);
+    else view.renderQuestion(q, saved, 'story');
+    const field = document.querySelector((saved.cells ? '#table-container ' : '#journal-container ') + selector);
+    const options = Array.from(field.options).filter(o => o.value && !o.disabled);
+    const answer = exam ? view.readFullDraftExamAnswer(draft, id) : view.readAnswer(q);
+    const read = saved.cells ? answer.cells.debitAccount : answer[side][0].account;
+    if (field.value !== value || read !== value || !field.selectedOptions[0].hidden ||
+        options.length !== 5 || options.some(o => /^(受取|支払)手形$/.test(o.value)) ||
+        GradingEngine.grade(q, answer).correct) throw Error(id + ' legacy account');
+  }
   const permutations = a => a.length < 2 ? [a] :
     a.flatMap((x, i) => permutations(a.filter((_, j) => i !== j)).map(tail => [x, ...tail]));
   const sides = ['debit', 'credit'];
