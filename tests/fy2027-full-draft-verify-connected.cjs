@@ -1,4 +1,5 @@
 'use strict';
+require('./issue259-fy27-choices.test.cjs');
 const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto'),assert=require('node:assert/strict'),path=require('node:path');
 const repo=process.argv[2]||process.cwd(),w={crypto:crypto.webcrypto},ctx=vm.createContext({window:w,console,TextEncoder});
 for(const p of ['data/accounting-domain.js','data/questions.js','data/accounting-oracle.js','data/fy2027-curriculum.js','js/model.js','js/rpg.js','js/engine.js','js/controller.js','js/fy2027-exam-full-draft.js'])vm.runInContext(fs.readFileSync(path.join(repo,p),'utf8'),ctx,{filename:p});

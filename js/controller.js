@@ -270,6 +270,11 @@
         }
       ) || false;
     }
+    static retiredPaperAccount(question, name) {
+      // The registry tracks issued FY2027 objects. IDs are shared with FY2026.
+      return (name === '受取手形' || name === '支払手形') &&
+        Boolean(root.CurriculumRegistry?.navigationFor?.(question));
+    }
     static accountChoices(question, correct, mode = 'story') {
       const all = [...new Set(Object.values(root.QuestionData).filter(q => q.type === 'journal').flatMap(q => [...q.answer.debit, ...q.answer.credit].map(item => item.account)))];
       if (mode === 'exam') {
@@ -281,11 +286,15 @@
         const related = [...new Set(required.flatMap(account => JOURNAL_GROUPS.find(group => group.includes(account)) || []))];
         const seed = `${question.id}:exam`;
         const distractors = Controller.seededShuffle([...new Set([...related, ...all])].filter(name => !required.includes(name)), seed);
-        return Controller.seededShuffle([...required, ...distractors].slice(0, 5), seed);
+        // Filter after shuffling to retain every other option in existing drafts.
+        const eligible = distractors.filter(name => !Controller.retiredPaperAccount(question, name));
+        return Controller.seededShuffle([...required, ...eligible].slice(0, 5), seed);
       }
       const related = JOURNAL_GROUPS.find(group => group.includes(correct)) || [];
       const seed = `${question.id}:${correct}`;
-      const choices = Controller.seededShuffle([...new Set([correct, ...related, ...all])].slice(0, 5), seed);
+      const eligible = [...new Set([correct, ...related, ...all])]
+        .filter(name => name === correct || !Controller.retiredPaperAccount(question, name));
+      const choices = Controller.seededShuffle(eligible.slice(0, 5), seed);
       const current = choices.indexOf(correct); const target = Controller.hash(seed) % choices.length;
       [choices[current], choices[target]] = [choices[target], choices[current]];
       return choices;
