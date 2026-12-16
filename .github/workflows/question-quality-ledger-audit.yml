@@ -91,7 +91,8 @@ jobs:
             '20261213-260': 'scripts/validate-issue259-input-successor-260.cjs',
             '20261213-261': 'scripts/validate-issue259-rows-successor-261.cjs',
             '20261214-262': 'scripts/validate-issue259-partial-successor-262.cjs',
-            '20261215-263': 'scripts/validate-issue259-choices-successor-263.cjs'
+            '20261215-263': 'scripts/validate-issue259-choices-successor-263.cjs',
+            '20261217-264': 'scripts/validate-issue259-actions-successor-264.cjs'
           });
           const script = validators[manifest.release];
           assert(script, 'unknown release: '+manifest.release);
@@ -125,6 +126,33 @@ jobs:
           name: issue266-all300-reader-terminology
           path: artifacts/issue266-review-all-300.json
           if-no-files-found: error
+
+  issue259_journal:
+    name: Issue 259 journal replay
+    if: >-
+      github.repository == 'ywataru80-eng/boki-rpg-app' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+      issues: write
+      pull-requests: read
+    concurrency:
+      group: issue259-journal
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/github-script@v7
+        with:
+          retries: 0
+          script: |
+            await require('./scripts/issue259/github.cjs').run({github,context,core});
 
   issue266_autoresume:
     name: Issue 266 resumable checkpoint (not a coding agent)

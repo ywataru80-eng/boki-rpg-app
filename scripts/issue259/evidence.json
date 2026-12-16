@@ -1,0 +1,3308 @@
+{
+  "initial": [
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 80000
+            }
+          ],
+          "debit": [
+            {
+              "account": "減価償却費",
+              "amount": 80000
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 80000
+            }
+          ],
+          "debit": [
+            {
+              "account": "減価償却費",
+              "amount": 80000
+            }
+          ]
+        },
+        "formula": "(800000-480000)×1/4×12/12=80000 → 80000",
+        "materials": {
+          "償却率": "25％",
+          "取得原価": "800,000円",
+          "当期の償却月数": "12か月",
+          "期首の減価償却累計額": "480,000円",
+          "端数処理": "端数なしの条件"
+        },
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "期首簿価、率、借貸と費用増加を説明。取得原価に毎年掛ける誤りも注意。",
+        "result": "PASS",
+        "scope": "AI原文評価。人間講師・実ブラウザは未認定。",
+        "sourceText": "期首帳簿価額は800,000円－480,000円＝320,000円です。定率法ではこの期首帳簿価額に償却率を掛けるので、当期の減価償却費は320,000円×25％＝80,000円です。\n減価償却費は費用の増加として借方に、備品減価償却累計額の増加は貸方に記入します。取得原価に毎年同じ率を掛ける処理ではありません。"
+      },
+      "id": "FY27-DB-001",
+      "scope": {
+        "basis": "2026-07-31確定版の明示論点。個別問題が日商公式問題という意味ではない。",
+        "clause": "第二10オ（簡易な定率法・間接法）",
+        "explanationPage": 4,
+        "explanationSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027_kaitei_shushi_fixed.pdf",
+        "page": 2,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "4630f108653b4783f8128bc77d682e8df4bbddff1f2180f785feff10e59c7eb8",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 126000
+            }
+          ],
+          "debit": [
+            {
+              "account": "減価償却費",
+              "amount": 126000
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 126000
+            }
+          ],
+          "debit": [
+            {
+              "account": "減価償却費",
+              "amount": 126000
+            }
+          ]
+        },
+        "formula": "(600000-180000)×3/10×12/12=126000 → 126000",
+        "materials": {
+          "取得原価": "600,000円",
+          "各年度の償却率": "30％",
+          "端数処理": "端数なしの条件"
+        },
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "前年度から当年度への簿価変化と借貸を説明。定率法の額が逓減する理由も明示。",
+        "result": "PASS",
+        "scope": "AI原文評価。人間講師・実ブラウザは未認定。",
+        "sourceText": "前年度の減価償却費は600,000円×30％＝180,000円です。その結果、当年度期首の帳簿価額は600,000円－180,000円＝420,000円です。\n当年度の減価償却費は420,000円×30％＝126,000円となります。減価償却費126,000円を借方、備品減価償却累計額126,000円を貸方に記入します。\n定率法では期首帳簿価額が減るため、同じ償却率でも2年目の償却額は1年目より少なくなります。"
+      },
+      "id": "FY27-DB-002",
+      "scope": {
+        "basis": "2026-07-31確定版の明示論点。個別問題が日商公式問題という意味ではない。",
+        "clause": "第二10オ（簡易な定率法・間接法）",
+        "explanationPage": 4,
+        "explanationSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027_kaitei_shushi_fixed.pdf",
+        "page": 2,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "910c51246a13072138880b313947ec0f2e935db40f4b21fe9c5ed09efe00560c",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 37500
+            }
+          ],
+          "debit": [
+            {
+              "account": "減価償却費",
+              "amount": 37500
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 37500
+            }
+          ],
+          "debit": [
+            {
+              "account": "減価償却費",
+              "amount": 37500
+            }
+          ]
+        },
+        "formula": "(500000-200000)×1/8×12/12=37500 → 37500",
+        "materials": {
+          "償却率": "12.5％",
+          "取得原価": "500,000円",
+          "当期の償却月数": "12か月",
+          "期首の減価償却累計額": "200,000円",
+          "端数処理": "端数なしの条件"
+        },
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "算式は正しい。補助練習でも借方減価償却費・貸方累計額と理由を明示したい。実表示確認後に修正判定。",
+        "result": "PENDING",
+        "scope": "AI原文評価。人間講師・実ブラウザは未認定。",
+        "sourceText": "期首帳簿価額は500,000円－200,000円＝300,000円です。定率法ではこの金額に12.5％を掛け、37,500円を当期の減価償却費とします。"
+      },
+      "id": "FY27-DB-003",
+      "scope": {
+        "basis": "2026-07-31確定版。補助教材は公式形式・出題難度認定ではない。",
+        "clause": "第二10オ（簡易な定率法・間接法）",
+        "explanationPage": 4,
+        "explanationSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027_kaitei_shushi_fixed.pdf",
+        "page": 2,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "f8c28423062d4fd14bc0969ab47e9b13831e6ff41e68c0d8c8e22c4888ce2a53",
+      "usage": "supplemental"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 42000
+            }
+          ],
+          "debit": [
+            {
+              "account": "減価償却費",
+              "amount": 42000
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 42000
+            }
+          ],
+          "debit": [
+            {
+              "account": "減価償却費",
+              "amount": 42000
+            }
+          ]
+        },
+        "formula": "(420001-0)×1/5×6/12=420001/10 → 42000",
+        "materials": {
+          "償却率": "20％",
+          "取得原価": "420,001円",
+          "当期の償却月数": "6か月",
+          "期首の減価償却累計額": "0円",
+          "端数処理": "円未満切捨て"
+        },
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "期間按分・切捨ての説明は正しい。借貸と勘定の増加の説明を補う余地。補助区分維持。",
+        "result": "PENDING",
+        "scope": "AI原文評価。人間講師・実ブラウザは未認定。",
+        "sourceText": "420,001円×20％×6/12＝42,000.1円です。指示どおり円未満を切り捨てて42,000円を計上します。"
+      },
+      "id": "FY27-DB-004",
+      "scope": {
+        "basis": "2026-07-31確定版。補助教材は公式形式・出題難度認定ではない。",
+        "clause": "第二10オ（簡易な定率法・間接法）",
+        "explanationPage": 4,
+        "explanationSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027_kaitei_shushi_fixed.pdf",
+        "page": 2,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "f799bac7a1b42a1a94476d1d5eca629e088c7e486e1b869d2f5ce7f83412d59b",
+      "usage": "supplemental"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "備品",
+              "amount": 450000
+            },
+            {
+              "account": "普通預金",
+              "amount": 12000
+            }
+          ],
+          "debit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 360000
+            },
+            {
+              "account": "固定資産除却損",
+              "amount": 102000
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "備品",
+              "amount": 450000
+            },
+            {
+              "account": "普通預金",
+              "amount": 12000
+            }
+          ],
+          "debit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 360000
+            },
+            {
+              "account": "固定資産除却損",
+              "amount": 102000
+            }
+          ]
+        },
+        "formula": "450000-360000+12000=102000",
+        "materials": {
+          "処分費用": "12,000円",
+          "取得原価": "450,000円",
+          "費用の支払方法": "普通預金",
+          "除却直前の減価償却累計額": "360,000円"
+        },
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "簿価と処分費用を分け、資産・累計額の取消し、費用・預金の借貸を説明。",
+        "result": "PASS",
+        "scope": "AI原文評価。人間講師・実ブラウザは未認定。",
+        "sourceText": "廃棄直前の帳簿価額は取得原価450,000円－備品減価償却累計額360,000円＝90,000円です。これを回収できず、さらに処分費用12,000円を負担するため、固定資産除却損は102,000円です。\n備品450,000円を貸方、備品減価償却累計額360,000円を借方に記入して、両方の勘定を取り消します。固定資産除却損102,000円を借方、普通預金の減少12,000円を貸方に記入します。\n取得原価全額を損失にしない点が重要です。"
+      },
+      "id": "FY27-DISPOSAL-001",
+      "scope": {
+        "basis": "2026-07-31確定版の明示論点。個別問題が日商公式問題という意味ではない。",
+        "clause": "第二10ウ（有形固定資産の除却・廃棄）",
+        "explanationPage": 4,
+        "explanationSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027_kaitei_shushi_fixed.pdf",
+        "page": 2,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "a4b7067651c7fcd60eec4e765d16ed0b0321efc835400bc744504ff09ed52b15",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "備品",
+              "amount": 280000
+            }
+          ],
+          "debit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 280000
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "備品",
+              "amount": 280000
+            }
+          ],
+          "debit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 280000
+            }
+          ]
+        },
+        "formula": "280000-280000+0=0",
+        "materials": {
+          "処分費用": "0円",
+          "取得原価": "280,000円",
+          "費用の支払方法": "支払いなし",
+          "除却直前の減価償却累計額": "280,000円"
+        },
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "全額償却済み、費用なしの場合に除却損を計上しない理由と借貸を明示。",
+        "result": "PASS",
+        "scope": "AI原文評価。人間講師・実ブラウザは未認定。",
+        "sourceText": "帳簿価額は280,000円－280,000円＝0円です。備品減価償却累計額280,000円を借方、備品280,000円を貸方に記入して、両勘定を取り消します。\n帳簿価額も処分費用もゼロなので、固定資産除却損は計上しません。資産の除却が必ず損失を生むとは限りません。"
+      },
+      "id": "FY27-DISPOSAL-002",
+      "scope": {
+        "basis": "2026-07-31確定版の明示論点。個別問題が日商公式問題という意味ではない。",
+        "clause": "第二10ウ（有形固定資産の除却・廃棄）",
+        "explanationPage": 4,
+        "explanationSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027_kaitei_shushi_fixed.pdf",
+        "page": 2,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "e8171cb63056bdd1fb0206ceabd740ffcb0c72185f302c8847f9047e3b593c6f",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "備品",
+              "amount": 230000
+            }
+          ],
+          "debit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 150000
+            },
+            {
+              "account": "固定資産除却損",
+              "amount": 80000
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "備品",
+              "amount": 230000
+            }
+          ],
+          "debit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 150000
+            },
+            {
+              "account": "固定資産除却損",
+              "amount": 80000
+            }
+          ]
+        },
+        "formula": "230000-150000+0=80000",
+        "materials": {
+          "処分費用": "0円",
+          "取得原価": "230,000円",
+          "費用の支払方法": "支払いなし",
+          "除却直前の減価償却累計額": "150,000円"
+        },
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "簿価と損失は正しいが借方・貸方の仕訳を明示していない。実表示の補足を確認。",
+        "result": "PENDING",
+        "scope": "AI原文評価。人間講師・実ブラウザは未認定。",
+        "sourceText": "帳簿価額は230,000円－150,000円＝80,000円です。処分費用も回収額もないため、残る帳簿価額が除却損になります。取得原価と累計額を帳簿から取り除きます。"
+      },
+      "id": "FY27-DISPOSAL-003",
+      "scope": {
+        "basis": "2026-07-31確定版の明示論点。個別問題が日商公式問題という意味ではない。",
+        "clause": "第二10ウ（有形固定資産の除却・廃棄）",
+        "explanationPage": 4,
+        "explanationSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027_kaitei_shushi_fixed.pdf",
+        "page": 2,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "6c20558283db3ce028c5a00d952108a6a3ae976d42ffcb196ef65c5e7f47f379",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "備品",
+              "amount": 170000
+            },
+            {
+              "account": "現金",
+              "amount": 7000
+            }
+          ],
+          "debit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 170000
+            },
+            {
+              "account": "固定資産除却損",
+              "amount": 7000
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "備品",
+              "amount": 170000
+            },
+            {
+              "account": "現金",
+              "amount": 7000
+            }
+          ],
+          "debit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 170000
+            },
+            {
+              "account": "固定資産除却損",
+              "amount": 7000
+            }
+          ]
+        },
+        "formula": "170000-170000+7000=7000",
+        "materials": {
+          "処分費用": "7,000円",
+          "取得原価": "170,000円",
+          "費用の支払方法": "現金",
+          "除却直前の減価償却累計額": "170,000円"
+        },
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "簿価ゼロと処分費用の損失は正しい。累計額・備品・現金の借貸を具体化する余地。",
+        "result": "PENDING",
+        "scope": "AI原文評価。人間講師・実ブラウザは未認定。",
+        "sourceText": "帳簿価額は0円ですが、処分費用7,000円が除却損になります。取得原価と累計額を取り消し、現金の支払いも記帳します。"
+      },
+      "id": "FY27-DISPOSAL-004",
+      "scope": {
+        "basis": "2026-07-31確定版の明示論点。個別問題が日商公式問題という意味ではない。",
+        "clause": "第二10ウ（有形固定資産の除却・廃棄）",
+        "explanationPage": 4,
+        "explanationSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027_kaitei_shushi_fixed.pdf",
+        "page": 2,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "f0f5a0800bcb0a2b780a4839045babd51c47cbc88aa1a601f8178413ba47feb3",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 36000
+            }
+          ],
+          "debit": [
+            {
+              "account": "小口現金",
+              "amount": 36000
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 36000
+            }
+          ],
+          "debit": [
+            {
+              "account": "小口現金",
+              "amount": 36000
+            }
+          ]
+        },
+        "formula": "前渡額 36000; 小口現金増加、手元現金減少",
+        "materials": [
+          {
+            "取引": "現金前渡し",
+            "金額": 36000
+          }
+        ],
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "前渡額36,000円の両資産の増減、借貸を原文で説明。問題条件と整合。",
+        "result": "PASS",
+        "scope": "AI原文評価。実ブラウザ・人間講師未認定。",
+        "sourceText": "小口現金は資産として増加し、借方に36,000円。手元現金は減少するため貸方に同額を記入します。"
+      },
+      "id": "FY27-R-J019",
+      "scope": {
+        "basis": "2026-07-31最終制定、2027年度3級の明示論点。公式問題・人間講師認定ではない。",
+        "clause": "第二1キ 小口現金",
+        "page": 1,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "7c89fac4173f79affe045a0c20904d0033afab90cc6355bb7dc06a2594469738",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 10500
+            }
+          ],
+          "debit": [
+            {
+              "account": "旅費交通費",
+              "amount": 3600
+            },
+            {
+              "account": "通信費",
+              "amount": 2400
+            },
+            {
+              "account": "消耗品費",
+              "amount": 4500
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 10500
+            }
+          ],
+          "debit": [
+            {
+              "account": "旅費交通費",
+              "amount": 3600
+            },
+            {
+              "account": "通信費",
+              "amount": 2400
+            },
+            {
+              "account": "消耗品費",
+              "amount": 4500
+            }
+          ]
+        },
+        "formula": "3600+2400+4500=10500; 同時補給により小口現金相殺",
+        "materials": [
+          {
+            "科目": "旅費交通費",
+            "金額": 3600
+          },
+          {
+            "科目": "通信費",
+            "金額": 2400
+          },
+          {
+            "科目": "消耗品費",
+            "金額": 4500
+          }
+        ],
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "費用3科目の借方、現金補給の貸方、同時補給による小口現金勘定の相殺を明示。",
+        "result": "PASS",
+        "scope": "AI原文評価。実ブラウザ・人間講師未認定。",
+        "sourceText": "報告時に3つの費用を借方へ記録し、補給した手元現金10,500円を貸方に記録します。同時補給のため小口現金勘定の増減は相殺されます。"
+      },
+      "id": "FY27-R-J020",
+      "scope": {
+        "basis": "2026-07-31最終制定、2027年度3級の明示論点。公式問題・人間講師認定ではない。",
+        "clause": "第二1キ 小口現金",
+        "page": 1,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "0f0cff745d9d7502ddb8f50d20f5f9b2828ef420d479be411cc535a400af47fa",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 48000
+            }
+          ],
+          "debit": [
+            {
+              "account": "小口現金",
+              "amount": 48000
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 48000
+            }
+          ],
+          "debit": [
+            {
+              "account": "小口現金",
+              "amount": 48000
+            }
+          ]
+        },
+        "formula": "前渡額 48000; 小口現金増加、手元現金減少",
+        "materials": [
+          {
+            "取引": "現金前渡し",
+            "金額": 48000
+          }
+        ],
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "前渡額48,000円、両資産の増減と借貸を明示。J019との数値違いの反復練習。物語は別途定性的評価。",
+        "result": "PASS",
+        "scope": "AI原文評価。実ブラウザ・人間講師未認定。",
+        "sourceText": "小口現金は資産として増加し、借方に48,000円。手元現金は減少するため貸方に同額を記入します。"
+      },
+      "id": "FY27-R-J069",
+      "scope": {
+        "basis": "2026-07-31最終制定、2027年度3級の明示論点。公式問題・人間講師認定ではない。",
+        "clause": "第二1キ 小口現金",
+        "page": 1,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "13a8fc9f08231356f0125fa0184736383265b142940c8ded741f1b99fb62ed9c",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 10100
+            }
+          ],
+          "debit": [
+            {
+              "account": "旅費交通費",
+              "amount": 5200
+            },
+            {
+              "account": "通信費",
+              "amount": 1800
+            },
+            {
+              "account": "消耗品費",
+              "amount": 3100
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 10100
+            }
+          ],
+          "debit": [
+            {
+              "account": "旅費交通費",
+              "amount": 5200
+            },
+            {
+              "account": "通信費",
+              "amount": 1800
+            },
+            {
+              "account": "消耗品費",
+              "amount": 3100
+            }
+          ]
+        },
+        "formula": "5200+1800+3100=10100",
+        "materials": [
+          {
+            "科目": "旅費交通費",
+            "金額": 5200
+          },
+          {
+            "科目": "通信費",
+            "金額": 1800
+          },
+          {
+            "科目": "消耗品費",
+            "金額": 3100
+          }
+        ],
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "費用三科目と同時補給、相殺の説明が一致。",
+        "result": "PASS",
+        "scope": "AI原文評価、実機・人間講師未認定",
+        "sourceText": "報告時に3つの費用を借方へ記録し、補給した手元現金10,100円を貸方に記録します。同時補給のため小口現金勘定の増減は相殺されます。"
+      },
+      "id": "FY27-R-J070",
+      "scope": {
+        "basis": "既存公式範囲確認を継承、今回PDF再閲覧なし",
+        "clause": "第二1キ 小口現金",
+        "page": 1,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "b7f9971b72e179d042f3faeca7f70e4d0dd423a71d3e568cd46f4bb251606724",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 62000
+            }
+          ],
+          "debit": [
+            {
+              "account": "小口現金",
+              "amount": 62000
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 62000
+            }
+          ],
+          "debit": [
+            {
+              "account": "小口現金",
+              "amount": 62000
+            }
+          ]
+        },
+        "formula": "前渡額62000、資産間振替",
+        "materials": [
+          {
+            "取引": "現金前渡し",
+            "金額": 62000
+          }
+        ],
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "新規前渡で資産間振替。担当交代だけの移管とは区別。",
+        "result": "PASS",
+        "scope": "AI原文評価、実機・人間講師未認定",
+        "sourceText": "小口現金は資産として増加し、借方に62,000円。手元現金は減少するため貸方に同額を記入します。"
+      },
+      "id": "FY27-R-J119",
+      "scope": {
+        "basis": "既存公式範囲確認を継承、今回PDF再閲覧なし",
+        "clause": "第二1キ 小口現金",
+        "page": 1,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "9fe42ba871bef0867d60f127c5c726277dd11f70d4d16aeaf0464aee8725391f",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 14600
+            }
+          ],
+          "debit": [
+            {
+              "account": "旅費交通費",
+              "amount": 6400
+            },
+            {
+              "account": "通信費",
+              "amount": 2700
+            },
+            {
+              "account": "消耗品費",
+              "amount": 5500
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 14600
+            }
+          ],
+          "debit": [
+            {
+              "account": "旅費交通費",
+              "amount": 6400
+            },
+            {
+              "account": "通信費",
+              "amount": 2700
+            },
+            {
+              "account": "消耗品費",
+              "amount": 5500
+            }
+          ]
+        },
+        "formula": "6400+2700+5500=14600",
+        "materials": [
+          {
+            "科目": "旅費交通費",
+            "金額": 6400
+          },
+          {
+            "科目": "通信費",
+            "金額": 2700
+          },
+          {
+            "科目": "消耗品費",
+            "金額": 5500
+          }
+        ],
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "三費用の借方と手元現金の貸方、同時補給による相殺を明示。",
+        "result": "PASS",
+        "scope": "AI原文評価、実機・人間講師未認定",
+        "sourceText": "報告時に3つの費用を借方へ記録し、補給した手元現金14,600円を貸方に記録します。同時補給のため小口現金勘定の増減は相殺されます。"
+      },
+      "id": "FY27-R-J120",
+      "scope": {
+        "basis": "既存公式範囲確認を継承、今回PDF再閲覧なし",
+        "clause": "第二1キ 小口現金",
+        "page": 1,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "367682d0cc39b0da96bf8a89b73e553464460fa0fd569647d0e3a4ad35073cff",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 72000
+            }
+          ],
+          "debit": [
+            {
+              "account": "仕入",
+              "amount": 72000
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 72000
+            }
+          ],
+          "debit": [
+            {
+              "account": "仕入",
+              "amount": 72000
+            }
+          ]
+        },
+        "formula": "取引額72000、150000-72000=78000（残高のみ）",
+        "materials": [
+          {
+            "取引": "商品仕入",
+            "金額": 72000
+          },
+          {
+            "取引": "振込前普通預金残高",
+            "金額": 150000
+          }
+        ],
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "三分法の仕入と普通預金減少を正しく説明。残高と取引額の区別、手数料なしの条件と整合。模試専用を維持。",
+        "result": "PASS",
+        "scope": "AI原文評価、実機・人間講師未認定",
+        "sourceText": "仕入が72,000円増えるので借方、普通預金が同額減るので貸方です。振込後残高は78,000円ですが、仕訳に記入するのは取引額です。"
+      },
+      "id": "FY27-R-J147",
+      "scope": {
+        "basis": "既存公式範囲に基づく暫定判定、今回PDF再閲覧なし",
+        "clause": "商品売買（三分法）・預金",
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "eaa7de3dea330a342165b6a65758ac7b4d7ec90f6f65a315e65d9c0bd55c813b",
+      "usage": "exam-only"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "売掛金",
+              "amount": 92000
+            }
+          ],
+          "debit": [
+            {
+              "account": "電子記録債権",
+              "amount": 92000
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "売掛金",
+              "amount": 92000
+            }
+          ],
+          "debit": [
+            {
+              "account": "電子記録債権",
+              "amount": 92000
+            }
+          ]
+        },
+        "formula": "既存売掛金92000を全額振替。資産純増0、売上増0、借貸各92000",
+        "materials": [
+          {
+            "取引": "売掛金から電子記録債権へ",
+            "金額": 92000
+          }
+        ],
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "発生記録に伴う資産内振替、増減と借貸、売上二重計上防止を明示。構造化解説も資料金額92000と一致。",
+        "result": "PASS",
+        "scope": "AI原文評価、実表示・人間講師未認定",
+        "sourceText": "売掛金から電子記録債権への振替です。電子記録債権が増えるので借方、売掛金が減るので貸方です。売上を再計上しません。"
+      },
+      "id": "FY27-R-J148",
+      "scope": {
+        "basis": "既存公式範囲に基づく暫定判定、PDF再閲覧なし",
+        "clause": "電子記録債権・債務",
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "2ec2812cb52f784bcd2fb0054fa2de6468de3f497d7def5e616feed7f1303c81",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "電子記録債権",
+              "amount": 92000
+            },
+            {
+              "account": "普通預金",
+              "amount": 68000
+            }
+          ],
+          "debit": [
+            {
+              "account": "普通預金",
+              "amount": 92000
+            },
+            {
+              "account": "電子記録債務",
+              "amount": 68000
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "電子記録債権",
+              "amount": 92000
+            },
+            {
+              "account": "普通預金",
+              "amount": 68000
+            }
+          ],
+          "debit": [
+            {
+              "account": "普通預金",
+              "amount": 92000
+            },
+            {
+              "account": "電子記録債務",
+              "amount": 68000
+            }
+          ]
+        },
+        "formula": "92000+68000=160000（借貸各）、預金純増24000だけを記帳しない",
+        "materials": [
+          {
+            "取引": "電子記録債権決済入金",
+            "金額": 92000
+          },
+          {
+            "取引": "電子記録債務決済出金",
+            "金額": 68000
+          }
+        ],
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "入出金、債権債務消滅、相殺禁止の理由を明示。構造化解説で金額と貸借一致を補足。",
+        "result": "PASS",
+        "scope": "AI原文暫定評価、実表示・人間講師未認定",
+        "sourceText": "入金は普通預金の増加、電子記録債権の減少。出金は電子記録債務の減少、普通預金の減少です。預金の入出金を相殺せず、両方を記帳します。"
+      },
+      "id": "FY27-R-J150",
+      "scope": {
+        "basis": "既存確認済み公式範囲に基づく暫定評価、今回PDF再閲覧なし",
+        "clause": "電子記録債権・債務",
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "4484a59318334a282c182581e513d8538ba1ab5c81bd2e1de23041d153329758",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "売上",
+              "amount": 104000
+            },
+            {
+              "account": "商品",
+              "amount": 51200
+            }
+          ],
+          "debit": [
+            {
+              "account": "売掛金",
+              "amount": 104000
+            },
+            {
+              "account": "売上原価",
+              "amount": 51200
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "売上",
+              "amount": 104000
+            },
+            {
+              "account": "商品",
+              "amount": 51200
+            }
+          ],
+          "debit": [
+            {
+              "account": "売掛金",
+              "amount": 104000
+            },
+            {
+              "account": "売上原価",
+              "amount": 51200
+            }
+          ]
+        },
+        "formula": "16×6500=104000; 16×3200=51200",
+        "materials": {
+          "1個当たり原価": "3,200円",
+          "1個当たり売価": "6,500円",
+          "決済方法": "掛け",
+          "販売数量": "16個"
+        },
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "売価と原価を明確に分離し、原価振替の借貸、典型誤りも示す。",
+        "result": "PASS",
+        "scope": "AI原文評価。人間講師・実ブラウザは未認定。",
+        "sourceText": "掛け販売したため、後日受け取る代金（売掛金）が増え、売上を計上します。販売額は16個×6,500円＝104,000円です。\nこの方法では販売と同時に、手元から出た商品の原価も記録します。16個×3,200円＝51,200円を売上原価（費用）の増加として借方に、商品（資産）の減少として貸方に記入します。\n売価と原価は別の金額です。売上の仕訳だけで終えたり、商品を売価で減らしたりしないようにします。"
+      },
+      "id": "FY27-SALE-001",
+      "scope": {
+        "basis": "2026-07-31確定版の明示論点。個別問題が日商公式問題という意味ではない。",
+        "clause": "第二7イ（販売時の売上原価振替方式）",
+        "explanationPage": 4,
+        "explanationSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027_kaitei_shushi_fixed.pdf",
+        "page": 2,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "b6eef243220cea1d8b907a799c0152f9453f1ac656112ce65f67fb110203c9c8",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "買掛金",
+              "amount": 43200
+            }
+          ],
+          "debit": [
+            {
+              "account": "商品",
+              "amount": 43200
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "買掛金",
+              "amount": 43200
+            }
+          ],
+          "debit": [
+            {
+              "account": "商品",
+              "amount": 43200
+            }
+          ]
+        },
+        "formula": "18×2400=43200",
+        "materials": {
+          "1個当たり仕入原価": "2,400円",
+          "仕入数量": "18個",
+          "決済方法": "掛け"
+        },
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "数量単価計算、資産計上、買掛金の負債、借貸と三分法との差を説明。",
+        "result": "PASS",
+        "scope": "AI原文評価。人間講師・実ブラウザは未認定。",
+        "sourceText": "18個×2,400円＝43,200円です。この記帳方法では、購入した商品は売れるまで資産として管理します。商品43,200円を借方、後日支払う義務である買掛金43,200円を貸方に記入します。\n三分法のように仕入勘定を使用するのではなく、購入時は商品勘定で処理する点が違います。"
+      },
+      "id": "FY27-SALE-002",
+      "scope": {
+        "basis": "2026-07-31確定版の明示論点。個別問題が日商公式問題という意味ではない。",
+        "clause": "第二7イ（販売時の売上原価振替方式）",
+        "explanationPage": 4,
+        "explanationSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027_kaitei_shushi_fixed.pdf",
+        "page": 2,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "ad177bb9bba44cdcebf81a0680039804a66ec6073f68675484d78fe95a2d517a",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "売上",
+              "amount": 27000
+            },
+            {
+              "account": "商品",
+              "amount": 16200
+            }
+          ],
+          "debit": [
+            {
+              "account": "現金",
+              "amount": 27000
+            },
+            {
+              "account": "売上原価",
+              "amount": 16200
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "売上",
+              "amount": 27000
+            },
+            {
+              "account": "商品",
+              "amount": 16200
+            }
+          ],
+          "debit": [
+            {
+              "account": "現金",
+              "amount": 27000
+            },
+            {
+              "account": "売上原価",
+              "amount": 16200
+            }
+          ]
+        },
+        "formula": "9×3000=27000; 9×1800=16200",
+        "materials": {
+          "1個当たり原価": "1,800円",
+          "1個当たり売価": "3,000円",
+          "決済方法": "現金",
+          "販売数量": "9個"
+        },
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "販売額・原価は正しい。借貸の方向を明示していないので実表示を確認。",
+        "result": "PENDING",
+        "scope": "AI原文評価。人間講師・実ブラウザは未認定。",
+        "sourceText": "売価3,000円×9個＝27,000円を現金と売上に記録します。原価1,800円×9個＝16,200円を売上原価へ振り替え、商品を減らします。"
+      },
+      "id": "FY27-SALE-003",
+      "scope": {
+        "basis": "2026-07-31確定版の明示論点。個別問題が日商公式問題という意味ではない。",
+        "clause": "第二7イ（販売時の売上原価振替方式）",
+        "explanationPage": 4,
+        "explanationSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027_kaitei_shushi_fixed.pdf",
+        "page": 2,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "f0ce2d7153b90b4bb7b67cd6c28b8f7cbb51938510dab19396bb5700b8bd5832",
+      "usage": "learning"
+    },
+    {
+      "accounting": {
+        "actual": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 39200
+            }
+          ],
+          "debit": [
+            {
+              "account": "商品",
+              "amount": 39200
+            }
+          ]
+        },
+        "balanced": true,
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 39200
+            }
+          ],
+          "debit": [
+            {
+              "account": "商品",
+              "amount": 39200
+            }
+          ]
+        },
+        "formula": "7×5600=39200",
+        "materials": {
+          "1個当たり仕入原価": "5,600円",
+          "仕入数量": "7個",
+          "決済方法": "普通預金"
+        },
+        "result": "PASS"
+      },
+      "editorial": {
+        "observation": "数量単価・商品の借方・預金の貸方を説明。初級者には資産増減の明示を追加検討。",
+        "result": "PASS",
+        "scope": "AI原文評価。人間講師・実ブラウザは未認定。",
+        "sourceText": "仕入原価5,600円×7個＝39,200円です。この方法では商品を借方に、口座からの支払いを普通預金の貸方に記録します。"
+      },
+      "id": "FY27-SALE-004",
+      "scope": {
+        "basis": "2026-07-31確定版の明示論点。個別問題が日商公式問題という意味ではない。",
+        "clause": "第二7イ（販売時の売上原価振替方式）",
+        "explanationPage": 4,
+        "explanationSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027_kaitei_shushi_fixed.pdf",
+        "page": 2,
+        "result": "PASS",
+        "source": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf"
+      },
+      "subjectSha256": "10ba8c4753ac712c6859b5861bdedb88f09aee87795e6414c1685b11da08f2b8",
+      "usage": "learning"
+    }
+  ],
+  "reviews": {
+    "FY27-X-ADD-08": {
+      "facts": "14e42ec1db6363572f3f69946cb8befbd1584539563cb4e5173478bdf60f21a4",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "帳簿92,000円と実査89,000円の差3,000円を減額。決算時も原因不明なので損失を確定。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 3000
+            }
+          ],
+          "debit": [
+            {
+              "account": "雑損",
+              "amount": 3000
+            }
+          ]
+        },
+        "observation": "決算日の実査で初めて不足が分かり、原因不明のまま損失を確定する設問。実査表に現金92,000円から3,000円を減じて89,000円とする照合欄を加えるとよい。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 1ウ・ア、18、第三 3",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "9537b182288fe8809e39958f92d3067be9676868452179d9e0fd7c8d6a04095d"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-ADD-09": {
+      "facts": "e7ee9d35d005a4d88b7465074af8e3a5ea2e20355b443b59c10ce3fad8cf5f64",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "元本300,000円を負債から減らし、利息4,500円を当期費用にする。引落総額は304,500円。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 304500
+            }
+          ],
+          "debit": [
+            {
+              "account": "借入金",
+              "amount": 300000
+            },
+            {
+              "account": "支払利息",
+              "amount": 4500
+            }
+          ]
+        },
+        "observation": "利息が当期分かつ未計上なので4,500円を費用にする。模試後に返済明細の元本欄と利息欄を指し、引落額304,500円のうち借入残高を減らす額を問い直す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 4ア、18、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "a884a7b30a8f37064be50c781f1d55e9589caafda2c516d226ae8868bea5d389"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-ADD-10": {
+      "facts": "0eb52bdaf3adfb7ff9a0be940eb84340f37add1113915370979ba3f7e0001cd9",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "売上返品を受けた24,000円分の売上と請求権を両方減額する。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "売掛金",
+              "amount": 24000
+            }
+          ],
+          "debit": [
+            {
+              "account": "売上",
+              "amount": 24000
+            }
+          ]
+        },
+        "observation": "返品で売上と売掛金がともに24,000円減る。復習では破損品の返品票と請求書の減額欄を対応させ、三分法で販売原価の仕訳が不要な理由を示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 7ア・エ、3ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "ab468932019032db17a7483df127de75b6e8a25903b230d7650ef404fb7eca32"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-ADD-11": {
+      "facts": "b52d19192b524ae826404dbe10ed52f181e113d0b7acc3fdbfea5bc6037a6563",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "買掛金184,000円の債務形態のみが変わり、現金や預金に動きはない。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "電子記録債務",
+              "amount": 184000
+            }
+          ],
+          "debit": [
+            {
+              "account": "買掛金",
+              "amount": 184000
+            }
+          ]
+        },
+        "observation": "発生記録の段階では支払義務の合計が変わらない。模試後に仕入先別の支払予定表で買掛金184,000円を消し、同額の電子記録債務へ移す場面を示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 3ア・エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "7e5d6f8ba6d9a86d862aaba175b3a973d3a4265b39fe7ff2af341297d0fb20ed"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-ADD-12": {
+      "facts": "3be0fb7d27e39e7ce78a13508b4fc9d4f84b4649119375d3a790cdc40f779551",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "本人から回収する7,800円は従業員に対する債権。会社の交通費ではない。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 7800
+            }
+          ],
+          "debit": [
+            {
+              "account": "立替金",
+              "amount": 7800
+            }
+          ]
+        },
+        "observation": "本人から全額回収する条件が立替金7,800円の根拠。復習では従業員名入りの立替票と後日の返金をつなぎ、回収時はこの債権が減ると補う。科目表では従業員立替金の別表記に立替金がある。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 4オ、1ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "1b1e2293b1a363d99434a6a25d3a5062d6faf51d396c2fae92cfe24889f72fb3"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-ADD-13": {
+      "facts": "420ef9238a4e579d2936bf99d8cf5d3fc567e81ee25db18213a97efaaf2cb076",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "現金売上12個×3,900＝46,800円。販売時に12個×2,400＝28,800円を商品から売上原価に振り替える。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "売上",
+              "amount": 46800
+            },
+            {
+              "account": "商品",
+              "amount": 28800
+            }
+          ],
+          "debit": [
+            {
+              "account": "現金",
+              "amount": 46800
+            },
+            {
+              "account": "売上原価",
+              "amount": 28800
+            }
+          ]
+        },
+        "observation": "現金売上46,800円と原価振替28,800円の両方が必要。復習ではレジ票と12個分の出庫票を一組にし、粗利益18,000円はこの二つの記録から求まると示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 7イ、1ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "fab98582e80568c581fa4fbc818e41cc44c45003ad732e6176fe9b939902a2f4"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-ADD-14": {
+      "facts": "cb0a2ece72d1aa3a8d613c9d7c2fec1df5ef80767588896ee1bf53f4c2659411",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "未引渡しのため、入金36,000円は将来の商品引渡義務として貸方へ。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "前受金",
+              "amount": 36000
+            }
+          ],
+          "debit": [
+            {
+              "account": "普通預金",
+              "amount": 36000
+            }
+          ]
+        },
+        "observation": "商品をまだ渡していないことが前受金36,000円の根拠。受注票に入金日と引渡日を分けて示し、将来の納品時に手付金を代金へ充てる流れを補う。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 4ウ、1エ、7ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "bf224e358aa63f7247401d9cb34a31b932fcaad682e9754c2db74767926abd6a"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-ADD-15": {
+      "facts": "2695434e50dff21163439cd031a7a84a8e8dd64163a5e834b7a4fb303dc689cf",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "未入荷時点の支出42,000円は商品を受け取る権利。受領時に仕入へ充当する。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 42000
+            }
+          ],
+          "debit": [
+            {
+              "account": "前払金",
+              "amount": 42000
+            }
+          ]
+        },
+        "observation": "未入荷の注文に対する振込みは前払金42,000円になる。模試後に発注側の振込控えと空欄の入荷日を見せ、受取側と間違えないよう視点を固定する。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 4ウ、1エ、7ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "63e02c85bd6b2621eb989b821da9dffc910401dfedd7bc5e611840f7089ce86b"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-ADD-16": {
+      "facts": "830780f35292a6f84713bc6886cfac1f625da27df89cf9ce3343dbb087e1edd6",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "本体180,000円に据付費12,000円を加えた192,000円が取得原価かつ口座支払額。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 192000
+            }
+          ],
+          "debit": [
+            {
+              "account": "備品",
+              "amount": 192000
+            }
+          ]
+        },
+        "observation": "使用開始に必要な据付費12,000円を加えた192,000円が取得原価。復習用の設備台帳に本体と据付の二明細を載せ、一つの備品として登録する過程を示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 10ア、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "ba178fca6d7d16c9f62552f004f565aad62153e20c5c024449c6b419cfeb809e"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-ADD-17": {
+      "facts": "501705a008cdb966dce9a9971ac739e438d63eed9d5a286f9cf8079b0bcb8714",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "仕入64,000円×10％＝仮払税額6,400円。掛代金は合計70,400円。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "買掛金",
+              "amount": 70400
+            }
+          ],
+          "debit": [
+            {
+              "account": "仕入",
+              "amount": 64000
+            },
+            {
+              "account": "仮払消費税",
+              "amount": 6400
+            }
+          ]
+        },
+        "observation": "仕入先の請求額70,400円のうち税額6,400円は仮払消費税。模試後に請求書の本体、税額、合計の各欄を仕訳の三つの金額へ対応させる。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 19ウ、7ア、3ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "5f5d9d193c18a6677f3308bcf1bfb0ab4291acfa6019b0b39959f4466040871a"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-ADD-18": {
+      "facts": "23eaec00996cc82615fe182edb3710bcb17c129bc870dc15ad3cbb28d66195a4",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "必要額600,000円×3％＝18,000円から既存貸方7,000円を控除し、11,000円だけ補う。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "貸倒引当金",
+              "amount": 11000
+            }
+          ],
+          "debit": [
+            {
+              "account": "貸倒引当金繰入",
+              "amount": 11000
+            }
+          ]
+        },
+        "observation": "必要残高18,000円と繰入額11,000円を分けている。復習で貸倒引当金元帳に既存の貸方7,000円を先に記入し、追記後の残高から検算する。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 5ア、3ア、第三 3",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "3d0267f374a9f603ac68d2a645240a3b87289719c897fd1b566c3ef82b349e47"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-ADD-19": {
+      "facts": "f3a2b7091604f7fda59c2807e160616360ced2941246cab5e62de4795a53d3fb",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "前期末の利息費用と未払債務を計上した仕訳を、期首に22,000円分逆にする。支払はまだない。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "支払利息",
+              "amount": 22000
+            }
+          ],
+          "debit": [
+            {
+              "account": "未払利息",
+              "amount": 22000
+            }
+          ]
+        },
+        "observation": "期首に前期末の未払利息22,000円を取り消す方向は妥当。復習用の時系列に前期末、期首、支払日を置き、現金が動く日は最後だけと示す。",
+        "officialApproved": false,
+        "problems": [
+          "出題区分表の決算整理と勘定記入から対応付けた。期首再振替は独立した見出しがないため、設問の深さを講師が確認する。"
+        ],
+        "referenceClause": "第三 3、第二 18、第一 3イ・ウ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "7f71049150606a1613719401d64c0b598d3f7344357892fdd56971ed9750c067"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-DB-01": {
+      "facts": "8180fec59d796eec813591073c6ebe69bdb6a3fa5d522e8612a849118c909db7",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "期首累計額を控除し、当期分は（900,000−540,000）×20％＝72,000円。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 72000
+            }
+          ],
+          "debit": [
+            {
+              "account": "減価償却費",
+              "amount": 72000
+            }
+          ]
+        },
+        "observation": "別表の期首累計額540,000円を取得原価から先に控除する点が要所。復習の台帳には当期12か月と当期末簿価288,000円も記し、年額72,000円を検算する。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 10オ、第三 3",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "ae1aafca3d7ad3ad2b10e81d10e8dcb32b7cdac8069e46d388ea861dd5b4819c"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-DB-02": {
+      "facts": "b502f3ce227984b9c0285b196ea162fab67a0f94bd37cd3788d58fdba9351942",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "前期償却は750,000×20％＝150,000円。当期分は（750,000−150,000）×20％＝120,000円。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 120000
+            }
+          ],
+          "debit": [
+            {
+              "account": "減価償却費",
+              "amount": 120000
+            }
+          ]
+        },
+        "observation": "前年度と当年度で率は同じでも基礎額は変わる。模試後に年度別の台帳を二行で示し、前年度の償却150,000円から当年度の期首簿価600,000円を導き、当年度分120,000円だけを記帳する。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 10オ、第三 3",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "f7be1b4c07f4b502f2759528ed3fe5c8af41a11ba65a34330a9d98f29dfb731d"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-DISP-01": {
+      "facts": "f6bac7d1918a586935d682e0ab4d01340e9826f8737a8227c91e6ea68a22aebf",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "未償却残高520,000−390,000＝130,000円と現金処分費9,000円を合算し、除却損139,000円。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "備品",
+              "amount": 520000
+            },
+            {
+              "account": "現金",
+              "amount": 9000
+            }
+          ],
+          "debit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 390000
+            },
+            {
+              "account": "固定資産除却損",
+              "amount": 139000
+            }
+          ]
+        },
+        "observation": "簿価130,000円に処分費9,000円を含めた損失139,000円は整合する。復習では廃棄台帳と現金領収証を別に示し、費用の支払いで貸方にも9,000円が必要な理由を補う。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 10ウ・オ、1ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "42447c0866677eb4d1b4f5a172e6bd6433f27e1f2ca82c2c5026d08903f04dbb"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-DISP-02": {
+      "facts": "b2de811561f32eaa1d26b14990d8367ce0c24c0c6db1de6808893e62243ffbce",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "取得原価と累計額がともに360,000円で簿価ゼロ。処分費もないため両勘定のみを取り崩す。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "備品",
+              "amount": 360000
+            }
+          ],
+          "debit": [
+            {
+              "account": "備品減価償却累計額",
+              "amount": 360000
+            }
+          ]
+        },
+        "observation": "償却済みの帳簿価額と処分費がともにゼロでも、台帳上の取得原価と累計額各360,000円は残る。模試後に除却前後の両残高を示し、ゼロ円の損失行を作らないことを確認する。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 10ウ・オ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "1132541b2918a75e088cf5530fe07acc3f2821d86dd3c43dbcf5bb9b1b8dcccb"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-SALE-01": {
+      "facts": "caa7e1e25939348a87c241ce9fc6a78120a23131ab54b7cb676d593ac00ecdbf",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "掛代金23×3,900＝89,700円。払出原価23×2,400＝55,200円を同時に商品から除く。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "売上",
+              "amount": 89700
+            },
+            {
+              "account": "商品",
+              "amount": 55200
+            }
+          ],
+          "debit": [
+            {
+              "account": "売掛金",
+              "amount": 89700
+            },
+            {
+              "account": "売上原価",
+              "amount": 55200
+            }
+          ]
+        },
+        "observation": "23個の掛売上89,700円と出庫原価55,200円は別々に正しい。模試後に請求書と出庫票を並べ、片方だけ記入した場合に商品残高か売掛金がずれることを示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 7イ、3ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "107615699f9cea8a7ca610e03de9d3fe13369bcc72f44e366d474facf172ed52"
+      },
+      "usage": "exam-only"
+    },
+    "FY27-X-SALE-02": {
+      "facts": "2b408d1f305aa500de8cb3876055b6c70465c774d55f7441fd550d5038452d7e",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "仕入時は35個×1,800＝63,000円を商品勘定へ。販売時まで原価を費用化しない。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 63000
+            }
+          ],
+          "debit": [
+            {
+              "account": "商品",
+              "amount": 63000
+            }
+          ]
+        },
+        "observation": "35個の受入時点で商品63,000円を記録する。復習では入庫票と通帳の出金を照合し、原価が商品から売上原価へ移るのは将来販売したときと補う。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 7イ、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "250d3e20cbf19dcd0413832ad254811f85c14ee5020e2ccb5d70fd7cebd259d4"
+      },
+      "usage": "exam-only"
+    },
+    "J101": {
+      "facts": "9e4f50571601c4a61ba7996a69a360b4fd6efe6a93ddd5973213b430ff79cd13",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "3,020,000円。増資払込額の全額を資本金に組み入れる前提。資金使途が投資でも設備は未取得。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "資本金",
+              "amount": 3020000
+            }
+          ],
+          "debit": [
+            {
+              "account": "現金",
+              "amount": 3020000
+            }
+          ]
+        },
+        "observation": "株主から入った現金3,020,000円と資本金増加の対応は、増資払込額を全額資本金にする前提で成立する。物流拠点の設備購入は将来の取引と、水野先輩の資金計画で区切りたい。",
+        "officialApproved": false,
+        "problems": [
+          "新株発行に伴う追加払込みで、全額を資本金とする旨を本文に明示すると前提が一意になる。"
+        ],
+        "referenceClause": "第四 1イ、第二 1ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "e3c15c3e97eaade3c97c09905b40c013c9280133086b1c655ded2fbac5a4f16f"
+      },
+      "usage": "learning"
+    },
+    "J102": {
+      "facts": "cc645a3fd83bcad83ff50bf93b129a33d6c2e137d469cb9121b245e8f5051f46",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "200,000円。手許現金から普通預金へ移す資産間の振替。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 200000
+            }
+          ],
+          "debit": [
+            {
+              "account": "普通預金",
+              "amount": 200000
+            }
+          ]
+        },
+        "observation": "レジの現金と預金で資産の総額は変わらない。レジ締めの控えと入金票の200,000円を照合し、直前の株主払込みと重ねて資本金を増やさない理由を示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 1ア・エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "a1606bbc7b5f9a4c8d272396be7ee06dbafa90a4fb5023fec16902ca5cfe5d13"
+      },
+      "usage": "learning"
+    },
+    "J103": {
+      "facts": "bb3ab2a97a0f9ca866c44e5ab1f3b2186fa6e90ac58b806e655734643820b1f1",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "520,000円。入金先の当座預金を借方、出金元の普通預金を貸方とする。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 520000
+            }
+          ],
+          "debit": [
+            {
+              "account": "当座預金",
+              "amount": 520000
+            }
+          ]
+        },
+        "observation": "仕入代金決済用という目的に引きずられやすい。水野先輩が示す普通預金の出金と当座預金の入金を520,000円で突き合わせ、仕入先への支払いはまだ先だと説明する。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "a92f08b2371b030c77b47d885b5849a610ec35eaa88fa1a5e6487d18eb644162"
+      },
+      "usage": "learning"
+    },
+    "J104": {
+      "facts": "7af8ded1bb7014f51773602327687e480df98714f61fb2cefaed192230a49793",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "260,000円。販売用商品を取得した時点で、三分法の仕入と翌月の支払義務を記録。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "買掛金",
+              "amount": 260000
+            }
+          ],
+          "debit": [
+            {
+              "account": "仕入",
+              "amount": 260000
+            }
+          ]
+        },
+        "observation": "東雲物産から受け取った販売用商品が三分法の仕入になる。納品書に260,000円、支払予定表に翌月と書き入れ、後払い義務が発生した時点を示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 7ア、3ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "60d1e83b539cb8bd5beb28e5387c0240c1b2698b0a6ac2ff40fa6b8dc5f64ef8"
+      },
+      "usage": "learning"
+    },
+    "J105": {
+      "facts": "11b450376ae5fb2e07cc208da65e4b69fcd374de8213f04a14437828685dee37",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "380,000円。納品済みなので売上を認識し、翌月の回収権を計上。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "売上",
+              "amount": 380000
+            }
+          ],
+          "debit": [
+            {
+              "account": "売掛金",
+              "amount": 380000
+            }
+          ]
+        },
+        "observation": "桜井商店の納品受領と翌月の代金回収を分けている。受領印を根拠に380,000円の売上を立て、回収予定表の同額が売掛金になると結び付けたい。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 7ア、3ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "3ea85cc14b922ad5d83fd229980fefb89576c5950d5890bdf2a78d36954474fc"
+      },
+      "usage": "learning"
+    },
+    "J106": {
+      "facts": "7ca0e8992f20c3d73cbfab52ab932d8ec93a6231999c0a8abf8205b754c38c14",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "仕入原価は商品代220,000＋引取運賃6,000＝226,000円。運賃だけが即時現金払い。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "買掛金",
+              "amount": 220000
+            },
+            {
+              "account": "現金",
+              "amount": 6000
+            }
+          ],
+          "debit": [
+            {
+              "account": "仕入",
+              "amount": 226000
+            }
+          ]
+        },
+        "observation": "東雲物産への債務220,000円と運送会社への現金6,000円を正しく区別している。検品時に納品書と引取運賃の領収証を並べ、二つの支払先から仕入226,000円を組み立てる。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 7ア、3ア、1ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "682ca7b0286c86396ccf575ca39fc64ccc42a3dd052aae31e6bd9a173742191f"
+      },
+      "usage": "learning"
+    },
+    "J107": {
+      "facts": "fea961df1c0c7b221fbdc22fb5de2d7a104c79f61ef4751c92379911bff210e0",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "掛売上190,000円と自社負担の発送費5,000円は独立。貸借各195,000円。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "売上",
+              "amount": 190000
+            },
+            {
+              "account": "現金",
+              "amount": 5000
+            }
+          ],
+          "debit": [
+            {
+              "account": "売掛金",
+              "amount": 190000
+            },
+            {
+              "account": "発送費",
+              "amount": 5000
+            }
+          ]
+        },
+        "observation": "当店負担の発送費5,000円は自社の費用になる。桜井商店宛ての請求書には190,000円だけが残ることを、運送会社の領収証と対にして説明する。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 7ア、3ア、18、1ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "121b3a306f739c5ba7be0e5c78248dfe818cb02591547d5365699ac5ef6377eb"
+      },
+      "usage": "learning"
+    },
+    "J108": {
+      "facts": "4bf7a136dbdbfc5856b06b67dffb77546e91968b3c5d53e29a1de7580a0f2976",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "50,000円。仕様違い分だけ先の掛仕入を取り消す。未決済の買掛金から減額する前提。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "仕入",
+              "amount": 50000
+            }
+          ],
+          "debit": [
+            {
+              "account": "買掛金",
+              "amount": 50000
+            }
+          ]
+        },
+        "observation": "仕様違い分50,000円に限って掛仕入を取り消す向きは妥当。東雲物産の返品受領票を元の伝票に結び、検品で戻した数量だけを減額する流れを示す。",
+        "officialApproved": false,
+        "problems": [
+          "返品分は未決済で、買掛金から差し引く条件を明記すると返金との混同を防げる。"
+        ],
+        "referenceClause": "第二 7ア・エ、3ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "e40797e02ff956ec189a0f2088f9cae9cc61b84a71c69a5119c8f400386c84e9"
+      },
+      "usage": "learning"
+    },
+    "J109": {
+      "facts": "ade95e9dba49b8d3f630249a4ce6a7f291b232e390f884a0e255dab3ce501110",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "44,000円。返品額だけ既計上の掛売上を取り消す。未回収分から減額する前提。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "売掛金",
+              "amount": 44000
+            }
+          ],
+          "debit": [
+            {
+              "account": "売上",
+              "amount": 44000
+            }
+          ]
+        },
+        "observation": "高橋の持ち込む返品票の44,000円を基に、掛売上と請求権を減らす処理は整合する。営業側の売上伝票と経理側の得意先元帳の両方に減額を反映させたい。",
+        "officialApproved": false,
+        "problems": [
+          "桜井商店からの代金は未回収で、返品額は売掛金から控除すると明示したい。"
+        ],
+        "referenceClause": "第二 7ア・エ、3ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "77e13ab21a4795b6e936a57cc5943ee2af7b965f3937e9680fe67aeeb66c86e7"
+      },
+      "usage": "learning"
+    },
+    "J110": {
+      "facts": "aa110badca3c30e978763aca8a37f0b2b916e9a95c1d7ed27df3bdd28f157a8a",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "300,000円。既存債権を回収したので売掛金を減らし、預金を増やす。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "売掛金",
+              "amount": 300000
+            }
+          ],
+          "debit": [
+            {
+              "account": "普通預金",
+              "amount": 300000
+            }
+          ]
+        },
+        "observation": "回収時に普通預金と売掛金が逆方向に動く。桜井商店の振込通知300,000円を回収予定表の一行と消し込み、売上を二度記録するとどうずれるか説明する。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 3ア、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "f10b1b61da96772b90331cc5a365eaa2d191ee1b0a2edb812c2062780b1b56d9"
+      },
+      "usage": "learning"
+    },
+    "J111": {
+      "facts": "dfd3895d27ad79bf115e1573fbfa129619a0fa0e159ec62ac0dda75ee93de0f3",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "210,000円。既存の支払義務を減らし、振込元の預金を減らす。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 210000
+            }
+          ],
+          "debit": [
+            {
+              "account": "買掛金",
+              "amount": 210000
+            }
+          ]
+        },
+        "observation": "支払済みの買掛金210,000円を借方で減らしている。東雲物産の請求書と通帳の出金日を結び、仕入計上時と支払時の二枚の伝票を見比べられるようにする。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 3ア、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "32270d043232657818412e78230861cb1f8a3472bf866caecd4a7916c8de8203"
+      },
+      "usage": "learning"
+    },
+    "J112": {
+      "facts": "4fb7d51000b5a1f6c877609c98814acb710867c04e8f3c752fb233506b8b7772",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "170,000円。発生記録で買掛金から電子記録債務へ。負債総額は不変。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "電子記録債務",
+              "amount": 170000
+            }
+          ],
+          "debit": [
+            {
+              "account": "買掛金",
+              "amount": 170000
+            }
+          ]
+        },
+        "observation": "東雲物産に対する債務170,000円は形が変わるだけで総額は同じ。資金繰り表に発生記録日と実際の決済日を別欄で示し、預金がまだ減らない理由を補う。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 3ア・エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "049bf5ca2ba1fede38370c124b72f1ea3288347c401f2abd797a1ab9cb8114a7"
+      },
+      "usage": "learning"
+    },
+    "J113": {
+      "facts": "598ee36b9e7cb76e5a0537fef2192448098fbdd9fda5f4c45be7f89ea2b76691",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "230,000円。発生記録で売掛金から電子記録債権へ。資産総額は不変。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "売掛金",
+              "amount": 230000
+            }
+          ],
+          "debit": [
+            {
+              "account": "電子記録債権",
+              "amount": 230000
+            }
+          ]
+        },
+        "observation": "桜井商店に対する回収権230,000円を電子記録債権へ移す処理は正しい。回収予定表の元の売掛金を消し、入金見込みを二重に数えない操作を見せたい。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 3ア・エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "9146af9c6aa7e2daa50f96c6ee82133f8d224b5d009324797fd0fbea5163e738"
+      },
+      "usage": "learning"
+    },
+    "J114": {
+      "facts": "1da54521756cd9b2aab4d690bc8c69f30b0d14dc530440f9af98abadd9fef218",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "販売額145,000×2％＝2,900円を販売時費用とし、入金予定額は142,100円。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "売上",
+              "amount": 145000
+            }
+          ],
+          "debit": [
+            {
+              "account": "クレジット売掛金",
+              "amount": 142100
+            },
+            {
+              "account": "支払手数料",
+              "amount": 2900
+            }
+          ]
+        },
+        "observation": "販売時の手数料2,900円と入金予定額142,100円の合計が売上145,000円に戻る。レジのカード売上票と信販会社の精算見込額を並べ、差額の意味を説明する。",
+        "officialApproved": false,
+        "problems": [
+          "場面文の「信販会社へ差し引かれる負担」は、信販会社が差し引く手数料と書くと負担者が明確になる。"
+        ],
+        "referenceClause": "第二 3カ、7ア、18",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "1a377b3cea22421f5a492188e01c0d60ae0d13d7c213d9587d168586bafcac1d"
+      },
+      "usage": "learning"
+    },
+    "J115": {
+      "facts": "2304390c31d18930778d375bf465a1a52636c063098702c6f0a6a6ea93ae53f4",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "70,000円。商品の引渡し前に内金を支払い、仕入先への前払分が増える。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 70000
+            }
+          ],
+          "debit": [
+            {
+              "account": "前払金",
+              "amount": 70000
+            }
+          ]
+        },
+        "observation": "東雲物産への内金70,000円を資産とする根拠は商品の未着。発注書の内金欄を指し、将来の入荷時には代金の一部に充当される権利だと説明したい。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 4ウ、1ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "bb594d1bb72633cf95a7ab0aab5adfea78b626c60504ce9a46492f9d86a01bbd"
+      },
+      "usage": "learning"
+    },
+    "J116": {
+      "facts": "223e04eeaa270246b645b5bf869b67538d8999923721473dfc218149101eefd2",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "90,000円。納品前の内金を受け取った時点で引渡義務を計上する。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "前受金",
+              "amount": 90000
+            }
+          ],
+          "debit": [
+            {
+              "account": "現金",
+              "amount": 90000
+            }
+          ]
+        },
+        "observation": "社長への回答は「納品まで商品を渡す義務が残ります」とすると前受金の理由が伝わる。桜井商店の注文書と領収書を並べ、現金90,000円の受領と引渡しを分ける。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 4ウ、1ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "800bc90db306f9cc034410f879224837dfbbdcba69126a2ff92e4ea5c15aff95"
+      },
+      "usage": "learning"
+    },
+    "J117": {
+      "facts": "27ce5ee942d5aadd7f9b5967c551e45641843a5bffbed919e29ea377273c9e6a",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "7,000円。期中の原因不明の不足額を仮置きし、現金の帳簿額を実査額まで下げる。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 7000
+            }
+          ],
+          "debit": [
+            {
+              "account": "現金過不足",
+              "amount": 7000
+            }
+          ]
+        },
+        "observation": "営業終了時点では原因が分からず、現金を7,000円減らして差額を調査中として残す。実査表と帳簿のどちらを直すかを先に問うと、現金過不足の借方記入に結び付く。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 1ウ・ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "2aaa3b8d89fea778d55c1486b8e077825ddf5676c9062a0962717c2e74c60170"
+      },
+      "usage": "learning"
+    },
+    "J118": {
+      "facts": "e5323b7014dd038bf1fc6a486134b0272a088bae080981ee5bfb6beb6c4164ae",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "5,000円。原因判明額を通信費へ移し、既に合わせた現金を再度減らさない。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "現金過不足",
+              "amount": 5000
+            }
+          ],
+          "debit": [
+            {
+              "account": "通信費",
+              "amount": 5000
+            }
+          ]
+        },
+        "observation": "電話料金の記帳漏れと判明した5,000円だけを通信費に移すのが要点。実査時に現金を既に修正した伝票と照合し、残る不足分は新しい証拠が出るまで保留すると示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 1ウ、18",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "4da3fab628643dfe9b8c3d9ae2206991f14a1821ebd278ef4245ec518ef8f9d3"
+      },
+      "usage": "learning"
+    },
+    "J121": {
+      "facts": "ab5d52af324436e2f54c7ac1d2dc4539574d1fe7b6673be2caad4c9e4f82fc90",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "300,000円。自社で長期使用する機器は備品。通常の商品買掛金と分けて後払債務を計上。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "未払金",
+              "amount": 300000
+            }
+          ],
+          "debit": [
+            {
+              "account": "備品",
+              "amount": 300000
+            }
+          ]
+        },
+        "observation": "管理部で長く使う複合機300,000円を備品とする根拠は明確。機器台帳の利用部署と請求書の翌月支払欄を使い、商品仕入と区別して未払金を選ぶ理由を示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 10ア、4イ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "ad7ae908f6f827143e1a2bd0f7722908869ad31a356ca294cbce5d9b3d744b29"
+      },
+      "usage": "learning"
+    },
+    "J122": {
+      "facts": "e5ab371a9ce164ed0f4457e11dd7621ad0e5da7e7e4d684289b2401181bd32f7",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "売却直前簿価300,000−180,000＝120,000円と入金額110,000円との差10,000円が損失。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "備品",
+              "amount": 300000
+            }
+          ],
+          "debit": [
+            {
+              "account": "普通預金",
+              "amount": 110000
+            },
+            {
+              "account": "減価償却累計額",
+              "amount": 180000
+            },
+            {
+              "account": "固定資産売却損",
+              "amount": 10000
+            }
+          ]
+        },
+        "observation": "旧設備の帳簿価額120,000円と入金110,000円の差が売却損10,000円。新規導入した複合機と取得原価が同じなので、旧設備の台帳番号を示すと別物と分かる。",
+        "officialApproved": false,
+        "problems": [
+          "180,000円は売却時点までの償却累計額と明記すれば、追加の月割償却を疑う余地を減らせる。"
+        ],
+        "referenceClause": "第二 10イ・オ、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "5f858460e64c3107b097cdcc350de920be2e83669d483562a8749be3818aa09e"
+      },
+      "usage": "learning"
+    },
+    "J123": {
+      "facts": "16578d206df8db78276b45b89a6c6760ab8f89ad9e4bc12eaf926a1731444ebf",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "80,000円。出張費は見込み段階。確定前の手渡額だけを仮払処理。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 80000
+            }
+          ],
+          "debit": [
+            {
+              "account": "仮払金",
+              "amount": 80000
+            }
+          ]
+        },
+        "observation": "高橋に旅費の概算80,000円を手渡した時点では精算額が決まらない。申請書の概算欄と精算額の空欄を示して仮払金の意味を補う。",
+        "officialApproved": false,
+        "problems": [
+          "場面は申請書の到着で止まり、本文では支払済み。現金を渡したところまで場面を進め、解説は使途が出張旅費と判明している点と実費未確定を分けたい。"
+        ],
+        "referenceClause": "第二 4カ、1ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "ee10044591112caa775b79c93c7e0c8165cd33e789097c3866dd9ad6374b2ec7"
+      },
+      "usage": "learning"
+    },
+    "J124": {
+      "facts": "91c005216df043ef17abda1fc9b81e26699bf52eea74270707a6742a29265fe9",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "確定旅費74,000＋返却現金6,000＝80,000円。前渡しした仮払金は全額消える。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "仮払金",
+              "amount": 80000
+            }
+          ],
+          "debit": [
+            {
+              "account": "旅費交通費",
+              "amount": 74000
+            },
+            {
+              "account": "現金",
+              "amount": 6000
+            }
+          ]
+        },
+        "observation": "高橋の旅費精算書74,000円と返却現金6,000円の合計が前渡し80,000円を消す。出張ごとの仮払台帳で、精算後の残高がゼロになるところまで見せたい。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 4カ、1ア、18",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "170b46853619be73a328de04f092334aadf4a7ce62455fa8ae5c55700016046a"
+      },
+      "usage": "learning"
+    },
+    "J125": {
+      "facts": "1219c823e231ef685c2e9bbf1bbf7205f1f1c178aa73e530c740baa51df1743c",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "38,000円。本人負担の保険料分は回収権になる。会社の費用にはしない。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 38000
+            }
+          ],
+          "debit": [
+            {
+              "account": "立替金",
+              "amount": 38000
+            }
+          ]
+        },
+        "observation": "団体生命保険料38,000円を本人負担とする条件から立替金を選べる。従業員別の立替票を示して回収権の相手を明確にし、科目表の従業員立替金と立替金の対応も補う。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 4オ、1ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "c05126ed9926fecb42dec8b03c31bef2d2b8c70d6ff5ddd61eb49a7aa7dbf49b"
+      },
+      "usage": "learning"
+    },
+    "J126": {
+      "facts": "7c2f110f9fad9075fcf226ea6b59444983884f4e51af4c1eaf8c4f305b6083c7",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "1,020,000円。全額着金、控除なし。入金と返済義務を同額記録。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "借入金",
+              "amount": 1020000
+            }
+          ],
+          "debit": [
+            {
+              "account": "普通預金",
+              "amount": 1020000
+            }
+          ]
+        },
+        "observation": "運転資金1,020,000円が全額入金され、返済義務も同じだけ増えている。銀行の融資明細と通帳を並べ、株主払込みとは返済義務の有無で見分けられると示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 4ア、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "db8ebd39998436a293a50704c57b427f9a671d87336d8af74e1f23eeec6b357b"
+      },
+      "usage": "learning"
+    },
+    "J127": {
+      "facts": "5d0d7919540c97e14aea1e7f03b2e013aa90ead69ba5f55e59a00f18d0faf844",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "元本220,000円と当期利息6,000円を分け、合計226,000円を引き落とす。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 226000
+            }
+          ],
+          "debit": [
+            {
+              "account": "借入金",
+              "amount": 220000
+            },
+            {
+              "account": "支払利息",
+              "amount": 6000
+            }
+          ]
+        },
+        "observation": "返済明細の元本220,000円だけが借入残高を減らし、当期利息6,000円を合わせて預金は226,000円減る。水野先輩の問いに対し、借入台帳の減少欄から答えを導く。",
+        "officialApproved": false,
+        "problems": [
+          "当期利息は未計上と明記すると、既計上の未払利息を取り崩す場合と区別できる。"
+        ],
+        "referenceClause": "第二 4ア、18、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "fa41f63dc6dbb6e06f4e4911670c9aaafff8b406cc1dc875642b1489b7d17c61"
+      },
+      "usage": "learning"
+    },
+    "J128": {
+      "facts": "4f342cc77ff97051ab4ca1cd204d4ab7fc05e01b136962c363d74e9fd8f43d0d",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "総額440,000−税20,000−保険料50,000＝手取370,000円。両控除分には納付義務が残る。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "所得税預り金",
+              "amount": 20000
+            },
+            {
+              "account": "社会保険料預り金",
+              "amount": 50000
+            },
+            {
+              "account": "普通預金",
+              "amount": 370000
+            }
+          ],
+          "debit": [
+            {
+              "account": "給料",
+              "amount": 440000
+            }
+          ]
+        },
+        "observation": "給与台帳の総額440,000円から本人負担の税20,000円と社会保険料50,000円を控除し、銀行振込額370,000円と合わせる。模試後に二つの預り金の納付先も示したい。",
+        "officialApproved": false,
+        "problems": [
+          "模試用の素材は振込前日、本文は支払済み。解答前の模試画面で場面文は非表示だった。再利用時に振込結果を受け取った場面へ改める。"
+        ],
+        "referenceClause": "第二 18、4オ、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "57b3f8ea47e0d9662848f12505a2869023e508d4f854b0f4e74e931dea7b7c03"
+      },
+      "usage": "exam-only"
+    },
+    "J129": {
+      "facts": "aa51c502da9f11f37ec1224918a7b6b4c8628cecaf0fd28cbf1169b65a66620a",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "40,000円。納付した税額だけ預り債務を減らす。新たな法人の費用は発生しない。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 40000
+            }
+          ],
+          "debit": [
+            {
+              "account": "所得税預り金",
+              "amount": 40000
+            }
+          ]
+        },
+        "observation": "預かっていた所得税40,000円の納付で会社の負債が減る。復習では納付書と預り金台帳を照合し、法人税の支払いとの違いを説明する。",
+        "officialApproved": false,
+        "problems": [
+          "模試の独立事例で、J128の控除20,000円を引き継ぐ指定はない。場面文は解答前に非表示。連続教材に転用するなら対象者や集計期間を明示する。"
+        ],
+        "referenceClause": "第二 4オ、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "7f8cd76df1e1169019402b71fe21294046220b90dd2c866b630d82759a5e7687"
+      },
+      "usage": "exam-only"
+    },
+    "J130": {
+      "facts": "a9316a9740a3665dbddf9ce20eb71f63f828bc2e79fc54ad7fada4b96db5adfe",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "従業員分50,000円は預り債務を消し、会社分50,000円は未計上の費用とする。計100,000円の支払。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 100000
+            }
+          ],
+          "debit": [
+            {
+              "account": "社会保険料預り金",
+              "amount": 50000
+            },
+            {
+              "account": "法定福利費",
+              "amount": 50000
+            }
+          ]
+        },
+        "observation": "保険料の納付書100,000円に、本人からの預り分と会社負担分を各50,000円で対応させる。復習時に同額でも片方が負債減少、もう片方が費用発生である理由を示す。",
+        "officialApproved": false,
+        "problems": [
+          "法定福利費は納付時に初めて計上する条件を明示すると、先に未払計上した場合と切り分けられる。"
+        ],
+        "referenceClause": "第二 4オ、18、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "ca1d77e78e2b1c2c31978b6e8c59fc3f027ea67072b59ff163f19ec3e31caa2e"
+      },
+      "usage": "exam-only"
+    },
+    "J131": {
+      "facts": "4749cab3bc59e783cc629e4711aac9afa4ea088a1e7e88b74b8f4e4fb65e9227",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "68,000円。店舗電気代を費用化し、口座からの引落しを記録。未計上の前提。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 68000
+            }
+          ],
+          "debit": [
+            {
+              "account": "水道光熱費",
+              "amount": 68000
+            }
+          ]
+        },
+        "observation": "店舗の電気代68,000円は水道光熱費、引落口座は普通預金。復習では通帳の電力会社名と請求明細を結び、当期分で未記帳だったことを示したい。",
+        "officialApproved": false,
+        "problems": [
+          "模試用の場面素材は給与支給後の事例から前日に戻る。解答前の表示には出ず、設問間の依存もない。再利用時は店舗からの引落通知を起点にする。"
+        ],
+        "referenceClause": "第二 18、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "f9b954a82fd51a35a4258006e348710f20f2a575616b0121a69e6fd09cb1321f"
+      },
+      "usage": "exam-only"
+    },
+    "J132": {
+      "facts": "34cd1a93d83e6e01094ac9ba67643e8c0d734dd2d188c05a8a39ebf23e2589a9",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "30,000円。印紙は購入直後に使用済みなので全額当期負担。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "現金",
+              "amount": 30000
+            }
+          ],
+          "debit": [
+            {
+              "account": "租税公課",
+              "amount": 30000
+            }
+          ]
+        },
+        "observation": "購入直後に契約書へ貼ったので印紙30,000円は全額使用済み。模試後に契約書への貼付と現金領収証を合わせ、未使用分が残る設問との違いを説明する。",
+        "officialApproved": false,
+        "problems": [
+          "給与振込前日の場面素材と契約書の印紙との関係が薄い。模試解答前は非表示。物語に使うなら契約担当が貼付済みの控えを届ける場面に分ける。"
+        ],
+        "referenceClause": "第二 19ア、1ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "e6f358334cc4a6b8436f47fe5baca97bfd98fe1eeeae425ab987c244339a559c"
+      },
+      "usage": "exam-only"
+    },
+    "J133": {
+      "facts": "4e900b917d4c38a8661422a85279ee47298d6a16142acc6c5264da0d63e40be0",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "320,000円。送金した元本を回収する権利が生じ、普通預金が減る。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 320000
+            }
+          ],
+          "debit": [
+            {
+              "account": "貸付金",
+              "amount": 320000
+            }
+          ]
+        },
+        "observation": "取引先へ送金した320,000円の元本は、返済を受ける権利として残る。模試後の資金繰り表では今回の送金と将来の返済予定を別欄にし、貸す側の立場を固定する。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 4ア、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "5c77b0af8e38fbfb57135cf19ea387e49e524e83a1dbcb8425bd9e1be05891c7"
+      },
+      "usage": "exam-only"
+    },
+    "J134": {
+      "facts": "30c89fe5d51d9d580fc24accbd327c4036e8413749f508f1463937725d05a29f",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "29,000円。前期に消滅した売掛金の回収なので当期の取立益を認識。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "償却債権取立益",
+              "amount": 29000
+            }
+          ],
+          "debit": [
+            {
+              "account": "現金",
+              "amount": 29000
+            }
+          ]
+        },
+        "observation": "前期に全額貸倒処理したため、今回回収した29,000円は当期の償却債権取立益になる。復習では前期末に売掛金を消した記録と今回の入金票を並べる。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 18、3ア、1ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "0615ef2fc71cf30134a3f0ba4d0a0ae49151d1bc55af974e362d70e4c8ea34d2"
+      },
+      "usage": "exam-only"
+    },
+    "J135": {
+      "facts": "4d9bbbeb86a6420f35b7da37dac6839732d23daadce28e0233c11d6b60ec480e",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "120,000円。中間納付ゼロのため全額を当期税額と未払債務に計上。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "未払法人税等",
+              "amount": 120000
+            }
+          ],
+          "debit": [
+            {
+              "account": "法人税、住民税及び事業税",
+              "amount": 120000
+            }
+          ]
+        },
+        "observation": "中間納付がなく、当期税額120,000円の全額が未払法人税等になる。復習では税額計算書に中間納付ゼロ、今回納付ゼロと記し、決算と後日の納付を区切る。",
+        "officialApproved": false,
+        "problems": [
+          "模試素材の月次締めと決算見込みという表現に対し、本文は決算による当期負担額の計上。場面は解答前に非表示。転用時には決算額確定後の記帳にそろえる。"
+        ],
+        "referenceClause": "第二 19イ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "6c42a88fc5f43d08dcdd15d3589f237276ae011143bffdedecf12ba29ae110e1"
+      },
+      "usage": "exam-only"
+    },
+    "J136": {
+      "facts": "094d8f7d11540097d2c8b698522f8a17b7d917db82fb6df7b1019c2615911a08",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "100,000円。他店が発行した券の受取りで換金請求権と商品販売収益が増える。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "売上",
+              "amount": 100000
+            }
+          ],
+          "debit": [
+            {
+              "account": "受取商品券",
+              "amount": 100000
+            }
+          ]
+        },
+        "observation": "他店発行で換金可能という二条件が、受取商品券100,000円の根拠になる。模試後に売上伝票と発行店名を対応させ、換金するまで手元に残る資産を指し示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 4キ、7ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "08ceb7d7b77debec6f512d257e52b17d0ceee151a23ec022126596872fad4d1b"
+      },
+      "usage": "exam-only"
+    },
+    "J137": {
+      "facts": "183cae0ad6f0261d095cc9a576a98046491eb897cf2b7c60632b819473ecf77c",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "簿価300,000−120,000＝180,000円。翌月回収額220,000円との差40,000円が利益。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "備品",
+              "amount": 300000
+            },
+            {
+              "account": "固定資産売却益",
+              "amount": 40000
+            }
+          ],
+          "debit": [
+            {
+              "account": "未収入金",
+              "amount": 220000
+            },
+            {
+              "account": "減価償却累計額",
+              "amount": 120000
+            }
+          ]
+        },
+        "observation": "備品台帳で簿価180,000円を確認し、翌月に回収する220,000円との差40,000円が売却益となる。復習では通常の商品販売と区別し、未収入金を使う理由を示す。",
+        "officialApproved": false,
+        "problems": [
+          "累計額120,000円は売却時点までの額であることと、間接法を本文にも明記すると初学者が判断しやすい。"
+        ],
+        "referenceClause": "第二 10イ・オ、4イ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "282d19f4487707484ad08bff96ad34558b623ae6815032ac69a5156e6f3f308f"
+      },
+      "usage": "exam-only"
+    },
+    "J138": {
+      "facts": "9ae4c35f242b253ebedc7eec3c63a3bf8ea541f22a0981a6e0bdef485721ceda",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "32,000円。誤った費用科目だけ振り替える。現金支払額は既に正しい。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "通信費",
+              "amount": 32000
+            }
+          ],
+          "debit": [
+            {
+              "account": "消耗品費",
+              "amount": 32000
+            }
+          ]
+        },
+        "observation": "消耗品の領収証と通信費元帳を照合し、誤記した32,000円だけを振り替える。復習では試算表の貸借が一致していても費用の分類違いは残ると示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第一 3イ・ウ、第二 18",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "7b33fce474bd6539636c712eef96a4787bf71140c574ea7d258406037c20fd70"
+      },
+      "usage": "exam-only"
+    },
+    "J139": {
+      "facts": "1e3944511423f2a7c727a2c777e46ee67214eb799de7f6bfde37d5f871907da0",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "実払額95,000−既記帳額77,000＝18,000円だけ本来の仕訳に加算。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "普通預金",
+              "amount": 18000
+            }
+          ],
+          "debit": [
+            {
+              "account": "買掛金",
+              "amount": 18000
+            }
+          ]
+        },
+        "observation": "通帳の出金95,000円と記帳済み77,000円を比べ、不足18,000円だけを同じ方向に追記する。模試後に両側の記帳額が95,000円へ戻ることを検算させたい。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第一 3イ・ウ、第二 3ア、1エ",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "b6b0ed3eafdce4954aa9bc0d0efed1ec80e93381c80637f834320c06c61c4a55"
+      },
+      "usage": "exam-only"
+    },
+    "J140": {
+      "facts": "850eb255cf3357bc1a3698acb77b89099369586958fb9f11405d517273ad614c",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "160,000円。納品済み・未記帳なので期内の掛売上全額を追加。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "売上",
+              "amount": 160000
+            }
+          ],
+          "debit": [
+            {
+              "account": "売掛金",
+              "amount": 160000
+            }
+          ]
+        },
+        "observation": "決算日前の受領が確かめられ、期内の掛売上160,000円を補う処理は妥当。復習で受領印と空欄の売上帳を並べ、双方未記帳なら試算表の貸借だけでは発見できないと示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第二 7ア、3ア、第一 5ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "fde1852d8c26a804b4580a742373a8d9da41b18e71ddbd4a9d058ff0148c7eed"
+      },
+      "usage": "exam-only"
+    },
+    "J141": {
+      "facts": "e262b3c7543efb7bda1a6c9a27acc47f7c4b72c60e39a122068b482a60f99c4a",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "既計上額120,000円のうち次期分50,000円を資産へ。当期費用は70,000円。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "保険料",
+              "amount": 50000
+            }
+          ],
+          "debit": [
+            {
+              "account": "前払保険料",
+              "amount": 50000
+            }
+          ]
+        },
+        "observation": "全額費用処理済みの保険料120,000円から次期分50,000円を資産へ移す。模試後に保険期間を当期と次期へ色分けし、当期の費用残高70,000円まで検算する。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第三 3、第二 18",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "55e6a6f8dc8b3a9c94351787283b8b874df734ead0ff90a1bd38c09efa9e4c90"
+      },
+      "usage": "exam-only"
+    },
+    "J142": {
+      "facts": "f52de700a8e3c29c364c0d7ac1e0e09b6f8d8c1391adb95ffc3e2a73f444836f",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "35,000円。未払いの当期発生分を費用と負債に計上。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "未払利息",
+              "amount": 35000
+            }
+          ],
+          "debit": [
+            {
+              "account": "支払利息",
+              "amount": 35000
+            }
+          ]
+        },
+        "observation": "当期の借入利息35,000円は支払い前でも費用と負債を生む。決算後の復習では借入契約の利息発生期間と引落日を分け、今回の仕訳で預金が動かない理由を示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第三 3、第二 18、4ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "87fb49d3c8e13226ea7e29ccd5008348543045d355313620735ea4df14386df6"
+      },
+      "usage": "exam-only"
+    },
+    "J143": {
+      "facts": "9d87a275f8a82ff1e850938ec09be29740b256dac1560433bdfc67212dd27588",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "収益計上済みの90,000円から次期分50,000円を負債に振替。当期収益は40,000円。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "前受家賃",
+              "amount": 50000
+            }
+          ],
+          "debit": [
+            {
+              "account": "受取家賃",
+              "amount": 50000
+            }
+          ]
+        },
+        "observation": "受取家賃90,000円のうち次期分50,000円を前受家賃へ移す。模試後に賃貸借契約の対象期間と照合し、当期収益に40,000円が残ることを説明する。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第三 3、第二 18",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "5119975fc5aa1288d8de494e20c9e331c21969561d188c46b9da6b8db9386ae3"
+      },
+      "usage": "exam-only"
+    },
+    "J144": {
+      "facts": "cc4372262192496eed8acbe37b0e7635cf6d76c49634dca595857e72d079fc3d",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "32,000円。当期に発生済みの未収分を受取請求権と利息収益に計上。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "受取利息",
+              "amount": 32000
+            }
+          ],
+          "debit": [
+            {
+              "account": "未収利息",
+              "amount": 32000
+            }
+          ]
+        },
+        "observation": "当期発生の貸付利息32,000円は未収利息と受取利息に対応する。復習で貸付台帳の元本金額と利息の入金予定欄を分け、増える請求権がどちらか示す。",
+        "officialApproved": false,
+        "problems": [],
+        "referenceClause": "第三 3、第二 18、4ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "489a1fd078c9e561aaed58044fc3068e149bab4be05392a2dc0ec7994c268394"
+      },
+      "usage": "exam-only"
+    },
+    "J145": {
+      "facts": "43a32f09f4677f4d6183800bfaa8a0663c22e50269891e228e28572450fa9ad1",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "期末必要額820,000×2％＝16,400円。残高6,000円との差10,400円が繰入額。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "貸倒引当金",
+              "amount": 10400
+            }
+          ],
+          "debit": [
+            {
+              "account": "貸倒引当金繰入",
+              "amount": 10400
+            }
+          ]
+        },
+        "observation": "決算整理前の貸方6,000円に繰入額10,400円を足すと必要額16,400円になる。模試後の元帳に両額を記し、売掛金820,000円の2％と突き合わせる。",
+        "officialApproved": false,
+        "problems": [
+          "本文と独立取引資料は同じ内容。別の債権を示す資料と誤読しないよう、復習時に一取引と明示する。"
+        ],
+        "referenceClause": "第三 3、第二 5ア、3ア",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "094e968562d5aaf7953dea5bd8ca00d0006b023f1f59bcecbcbf6119a12c27ee"
+      },
+      "usage": "exam-only"
+    },
+    "J146": {
+      "facts": "d5a746de002334138f5705cbbb60fe3f61b04907927823a3d81e81830f48fb02",
+      "review": {
+        "accounting": "PASS",
+        "calculation": "50,000円。前期発生債権を引当金で全額処理。残高が十分なので追加損失なし。",
+        "editorial": "PENDING",
+        "expected": {
+          "credit": [
+            {
+              "account": "売掛金",
+              "amount": 50000
+            }
+          ],
+          "debit": [
+            {
+              "account": "貸倒引当金",
+              "amount": 50000
+            }
+          ]
+        },
+        "observation": "前期発生で、貸倒引当金が50,000円以上あることが全額取崩しの条件。模試後に得意先別の貸倒報告と引当金元帳を照合し、追加損失がゼロになる理由を示す。",
+        "officialApproved": false,
+        "problems": [
+          "本文と同文の独立取引資料がある。J145で求めた残高とは無関係な独立事例であることを示し、前問の金額を流用させない。"
+        ],
+        "referenceClause": "第二 5ア、3ア、18",
+        "referenceSource": "https://www.kentei.ne.jp/wp/wp-content/uploads/2014/10/2027kubunhyo_fixed.pdf",
+        "subjectSha256": "a4934932880f4c37bccb10734160a8d58873bd0f0523dad4aec276074efaaaf4"
+      },
+      "usage": "exam-only"
+    }
+  }
+}

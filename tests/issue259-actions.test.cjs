@@ -1,0 +1,102 @@
+'use strict';
+const assert=require('node:assert/strict');
+const cp=require('node:child_process');
+const fs=require('node:fs');
+const {execute,transition,curriculum,hash,unpack,job,issue,path,repo,marker}=require('../scripts/issue259/worker.cjs');
+const {authorized,green,proven,stable}=require('../scripts/issue259/github.cjs');
+const head='a'.repeat(40),tree='b'.repeat(40), id=1338037450;
+const base={id,full_name:repo};
+const main={head_branch:'main',head_sha:head,head_repository:base,repository:base,event:'push',
+  status:'completed',conclusion:'success'};
+const runs=[[343256622,'verify'],[384762903,'question-quality-ledger-audit'],[399970948,'reader-copy-300']]
+  .map(([workflow_id,name],i)=>({...main,workflow_id,path:'.github/workflows/'+name+'.yml',id:100+i,check_suite_id:i+1}));
+const check=(run,name,n)=>({name,id:n,app:{id:15368},head_sha:head,check_suite:{id:run.check_suite_id},
+  details_url:'https://github.com/'+repo+'/actions/runs/'+run.id+'/job/'+n,status:'completed',conclusion:'success'});
+const checks=['test','ledger','issue266-review-all-300','review-all-300'].map((n,i)=>check(runs[[0,1,1,2][i]],n,i+1));
+const stamp='2026-12-16T07:03:01Z';
+const owner={id:315985548,login:'ywataru80-eng'};
+const meta={number:259,url:issue,state:'open',labels:[{name:'autopilot-approved'}],comments:554,updated_at:stamp};
+const labels=[{event:'labeled',label:meta.labels[0],actor:owner}];
+const proof={head,tree,repository:id,run:101,attempt:1,workflow:384762903,path,check:12};
+const runner={...runs[1],event:'schedule',run_attempt:1};
+const current={...check(runner,job,12),started_at:'2026-12-16T07:02:59Z',completed_at:'2026-12-16T07:03:05Z'};
+const bot={id:41898282,login:'github-actions[bot]',type:'Bot'};
+const legacy={id:7746752606,body:'[STAGE v7.2] fixture',created_at:stamp,updated_at:stamp,user:owner};
+
+function offline() {
+  const view={comments:[legacy],approved:true};
+  const options={now:()=>1000,pause:async()=>{},source:async()=>({packet:{catalogSha256:'test'}}),
+    calculate:(_,items)=>{
+      const n=items.length-1,seq=104+Math.floor(n/4);
+      return {seq,officialApproved:0,task_id:'q'+seq,stage:'ABCD'[n%4],body:'stage '+n,
+        nextSnapshot:'s'+(seq+1),nextChain:'c'+(seq+1),snapshot:'s'+seq,recordsSHA:'c'+seq,
+        subject:'test',audit:'test',record:'r'+seq};
+    }};
+  const io={view,proof:{...proof},canWrite:true,load:async()=>structuredClone(view),guard:async()=>{},
+    verify:async p=>{assert.equal(p.head,head);},post:async(id,body)=>{
+      const c={id:id||view.comments.at(-1).id+1,body,created_at:stamp,updated_at:stamp,user:bot,
+        performed_via_github_app:{id:15368},issue_url:issue};
+      if(id) view.comments[view.comments.findIndex(x=>x.id===id)]=c;
+      else view.comments.push(c);
+      return c;
+    }};
+  return {io,options,view,go:()=>execute(io,options)};
+}
+
+(async()=>{
+  const yaml=fs.readFileSync(path,'utf8');
+  const section=yaml.split('  issue259_journal:')[1].split('  issue266_autoresume:')[0];
+  assert.match(section,/group: issue259-journal\s+cancel-in-progress: false/);
+  assert.match(section,/github.ref == 'refs\/heads\/main'/);
+  assert(!section.includes('pull_request_target')&&!section.includes('actions: write'));
+  assert(authorized(meta,labels));assert(!authorized({...meta,number:266},labels));
+  assert(!authorized({...meta,labels:[{name:'autopilot-ready'}]},labels));
+  assert(!authorized(meta,[{...labels[0],actor:{id:1}}]));
+  green([...runs,runner],[...checks,current],head);
+  for(const patch of [{conclusion:'skipped'},{status:'queued'},{app:{id:42}},{head_sha:tree}])
+    assert.throws(()=>green(runs,[{...checks[0],...patch},...checks.slice(1)],head));
+  assert.throws(()=>green([{...runs[0],head_branch:'preview'},...runs.slice(1)],checks,head));
+  assert.throws(()=>green(runs,checks.slice(1),head));
+  proven(runner,current,proof,stamp);
+  for(const patch of [{head:tree},{check:42},{repository:2},{attempt:2},{path:'other'}])
+    assert.throws(()=>proven(runner,current,{...proof,...patch},stamp));
+  assert.throws(()=>proven(runner,current,proof,'2026-12-16T07:03:07Z'));
+  const comments=Array.from({length:554},(_,n)=>({id:n+1,updated_at:'2026-12-16T07:03:00Z'}));
+  stable(meta,meta,comments,comments.at(-1));
+  assert.throws(()=>stable(meta,{...meta,updated_at:comments.at(-1).updated_at},comments,comments.at(-1)));
+  assert.throws(()=>stable(meta,meta,comments,comments[0]));
+  assert.throws(()=>unpack({...legacy,user:bot}));
+  const retry={status:'RETRY',attempt:2,first_attempt_at:0};
+  assert.equal(transition(retry,5000,false).stop,'RETRY');
+  assert.equal(transition(retry,7200000,false).alternate,true);
+  assert.equal(transition(retry,21600000,false).stop,'BLOCKED');
+  let f=offline();f.view.approved=false;
+  assert.equal((await f.go()).status,'DRY_RUN');assert.equal(f.view.comments.length,1);
+  f=offline();f.io.canWrite=false;assert.equal((await f.go()).status,'DRY_RUN');
+  f=offline();let posts=0;const send=f.io.post;
+  f.io.post=async(...args)=>{const c=await send(...args);if(!args[1].startsWith(marker)&&++posts===3) throw Error('lost C');return c;};
+  assert.equal((await f.go()).seq,105);assert.equal(posts,4);
+  assert.equal((await f.go()).status,'ALREADY_SAVED');
+  f.io.proof.run++;assert.equal((await f.go()).seq,106);
+  assert.equal(f.view.comments.filter(c=>c.body.startsWith(marker)).length,1);
+  f=offline();const load=f.io.load;let once=true;
+  f.io.load=async()=>{if(once){once=false;throw Object.assign(Error('offline'),{code:'ECONNRESET'});}return load();};
+  assert.equal((await f.go()).status,'COMPLETED');
+  f=offline();let tick=0;f.options.now=()=>tick;f.io.guard=async()=>{tick=500000;};
+  await assert.rejects(f.go(),/expired/);assert.equal(f.view.comments.length,1);
+  f=offline();const original=f.io.post;let sent=0;
+  f.io.post=async(id,body)=>{if(!body.startsWith(marker)){sent++;throw Error('unknown');}return original(id,body);};
+  await assert.rejects(f.go(),/unknown outcome/);f.options.now=()=>600000;
+  assert.equal((await f.go()).status,'BLOCKED');assert.equal(sent,1);
+  f=offline();f.io.guard=async()=>{throw Error('stale main');};
+  await assert.rejects(f.go(),/stale main/);assert.equal(f.view.comments.length,1);
+  f=offline();let interrupted=true;
+  f.io.guard=async()=>{if(interrupted&&f.view.comments.length===2) {
+    interrupted=false;throw Error('pre-dispatch');
+  }};
+  await assert.rejects(f.go(),/pre-dispatch/);assert.equal(f.view.comments.length,2);
+  assert.equal((await f.go()).seq,105);
+  const src=await curriculum();
+  cp.execFileSync('python3',['-I','-B','tests/issue259-journey.py'],{input:JSON.stringify(src),stdio:['pipe','inherit','inherit']});
+  console.log('ISSUE259_ACTIONS_CONTRACT_PASS',hash(src.packet.rows));
+})().catch(e=>{console.error(e);process.exitCode=1;});
