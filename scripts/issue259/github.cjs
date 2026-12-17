@@ -91,7 +91,7 @@ async function connect({github,context,env=process.env,lookup=publicAPI,local=gi
   const head=context.sha,tree=local('rev-parse','HEAD^{tree}');
   assert(owner+'/'+name===repo && context.ref==='refs/heads/main' && env.GITHUB_WORKFLOW_SHA===head &&
     env.GITHUB_WORKFLOW_REF===repo+'/'+path+'@refs/heads/main' && env.GITHUB_REPOSITORY_ID===String(identifier) &&
-    ['schedule','workflow_dispatch'].includes(context.eventName),'trusted main only');
+    ['schedule','workflow_dispatch','workflow_run'].includes(context.eventName),'trusted main only');
   const checkHead=async()=>{
     const h=await request(repos.getCommit,{ref:'main',per_page:1});
     assert(h.sha===head && h.commit.tree.sha===tree && local('rev-parse','HEAD')===head &&
@@ -123,6 +123,14 @@ async function connect({github,context,env=process.env,lookup=publicAPI,local=gi
     const [list,history]=await Promise.all([pages(issues.listComments,{issue_number:259}),events()]);
     const comments=list.map(normalize);
     const [last,after]=await Promise.all([tip(before.comments),getMeta()]);
+    // Never accept different timestamps. A just-written checkpoint can be
+    // visible before its parent issue catches up. Discard this entire snapshot
+    // and let the bounded read helper take a second, independent sample.
+    const a=metadata(before), b=metadata(after);
+    if(JSON.stringify(a[2])===JSON.stringify(b[2]) &&
+       (a[0]!==b[0] || comments.length!==b[0] || a[1]!==b[1] || comments.some(c=>Date.parse(c.updated_at)>Date.parse(b[1])))) {
+      throw Object.assign(Error('issue changed while reading'),{code:'EAGAIN_SNAPSHOT'});
+    }
     stable(before,after,comments,last);
     await checkHead();
     return {comments,approved:authorized(after,history),updated:after.updated_at};
@@ -168,8 +176,20 @@ async function connect({github,context,env=process.env,lookup=publicAPI,local=gi
 }
 
 async function run(args) {
-  const result=await execute(await connect(args));
+  const io=await connect(args);
+  let result;
+  try {result=await execute(io);}
+  catch(e){
+    // Only a durably reconciled, never-dispatched intent can issue this
+    // ticket. Require the identical checkpoint, history and approval again.
+    if(!io.canWrite || !e.retryTicket) throw e;
+    args.core.info('Verified unsent stage. Rechecking snapshot once.');
+    await wait(2500);
+    result=await execute(io,{retryTicket:e.retryTicket});
+  }
   args.core.info(JSON.stringify(result));
+  if(args.context.eventName==='workflow_run' && result.wouldStop)
+    args.core.setFailed('Journal cannot advance: '+result.wouldStop);
   if(['BLOCKED','RETRY','RUNNING'].includes(result.status)) args.core.setFailed('Journal '+result.status);
   return result;
 }
