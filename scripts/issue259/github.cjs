@@ -1,10 +1,9 @@
 'use strict';
 // All authenticated operations use the existing checkpoint permission set.
-// The runs index is public for this public repository. No personal token, no
+// Only public run metadata is requested. No personal token, no
 // actions:write, no access to private workflow logs or artifacts.
 const assert = require('node:assert/strict');
 const {execute,git,repo,path,job,issue} = require('./worker.cjs');
-const {read} = require('../issue266-resume.cjs');
 const root='https://github.com/'+repo+'/actions/runs/';
 const identifier=1338037450;
 const workflow=384762903;
@@ -43,13 +42,34 @@ function authorized(meta,events) {
   return meta.number===259 && meta.state==='open' && meta.labels.some(l=>l.name===approved) &&
     last?.event==='labeled' && last.actor?.id===315985548 && last.actor?.login==='ywataru80-eng';
 }
-async function publicAPI(resource) {
-  return read(async()=>{
-    const r=await fetch('https://api.github.com/repos/'+repo+'/actions/'+resource,
-      {redirect:'error',signal:AbortSignal.timeout(12000),headers:{Accept:'application/vnd.github+json'}});
-    if(!r.ok) throw Object.assign(Error('public run metadata unavailable'),{status:r.status});
-    return r.json();
-  },wait);
+// The authenticated GitHub client already supplied to this job can read
+// public run metadata. Never construct a request from an Issue URL or retry
+// a denial using a different identity.
+async function runMetadata(github,resource,pause=wait,now=Date.now) {
+  assert(/^(?:runs\/[1-9]\d*(?:\/attempts\/1)?|workflows\/384762903\/runs\?event=schedule&branch=main&per_page=100|runs\?event=push&branch=main&head_sha=[0-9a-f]{40}&per_page=100)$/.test(resource),
+    'unexpected metadata path');
+  for(let attempt=1;attempt<=2;attempt++){
+    try {
+      const result=await github.request('GET /repos/'+repo+'/actions/'+resource,
+        {request:{retries:0,redirect:'error',signal:AbortSignal.timeout(12000)}});
+      assert(result.status===200 && result.data && typeof result.data==='object','invalid metadata response');
+      return result.data;
+    } catch(e) {
+      const status=e.status;
+      const headers=e.response?.headers||{};
+      const limited=headers['x-ratelimit-remaining']==='0';
+      const after=headers['retry-after'];
+      const transient=[408,429,500,502,503,504].includes(status) ||
+        (!status && ['ECONNRESET','ETIMEDOUT','EAI_AGAIN','EPIPE'].includes(e.code));
+      if(attempt===2 || !(transient || (status===403 && (limited || after!==undefined))))throw e;
+      let delay=status===429 && after===undefined && !limited?60000:1000;
+      if(after!==undefined) delay=Math.max(delay,Number(after)*1000);
+      if(limited) delay=Math.max(delay,Number(headers['x-ratelimit-reset'])*1000-now()+1000);
+      // Do not overrun the lease or sleep through a long quota reset.
+      if(!Number.isSafeInteger(delay) || delay>60000)throw e;
+      await pause(delay);
+    }
+  }
 }
 function metadata(m) {
   assert.equal(m.number,259);
@@ -82,7 +102,7 @@ function proven(run,check,proof,stamp) {
     (check.completed_at?time<=Date.parse(check.completed_at):check.status==='in_progress'),'comment outside job');
 }
 
-async function connect({github,context,env=process.env,lookup=publicAPI,local=git}) {
+async function connect({github,context,env=process.env,lookup=resource=>runMetadata(github,resource),local=git}) {
   const {owner,repo:name}=context.repo;
   const args={owner,repo:name};
   const {issues,checks,repos,pulls}=github.rest;
@@ -193,4 +213,4 @@ async function run(args) {
   if(['BLOCKED','RETRY','RUNNING'].includes(result.status)) args.core.setFailed('Journal '+result.status);
   return result;
 }
-module.exports={run,connect,authorized,green,stable,proven,normalize};
+module.exports={run,connect,runMetadata,authorized,green,stable,proven,normalize};

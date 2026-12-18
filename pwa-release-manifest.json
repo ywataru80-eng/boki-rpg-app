@@ -1,6 +1,6 @@
 {
-  "release": "20261217-265",
-  "previousRelease": "20261217-264",
+  "release": "20261219-266",
+  "previousRelease": "20261217-265",
   "assets": {
     "css/style.css": "f98961d88ca7fc4b89985ca1df3bd78d7d7e451319eefe7fdcbaa13422b57d70",
     "data/accounting-domain.js": "3c488f3348184bc68c132688b9b797c3d77f3a3a32420ff1ba257659ace6a648",
@@ -28,6 +28,6 @@
     "js/fy2027-exam-full-draft.js": "959be4bb8a23b75e9763c798cbbfec612576cabc7552d65ff546403b083cd26c"
   },
   "pages": {
-    "form-a.html": "745a36da5a6b96468b7b45c5e0c3e7836677bfe7c0a13acaa2068b4f020034a8"
+    "form-a.html": "95c89cf024c36b305b9ee6129db5cfb6ab65544ef12a88713f2502582e676f88"
   }
 }
