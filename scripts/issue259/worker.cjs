@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 const {hash} = require('../fy2027-cell-audit.cjs');
-const {read} = require('../issue266-resume.cjs');
+
 const marker = '<!-- boki259-inflight-v1 -->\n';
 const trailer = '\n<!-- boki259-run-v1 ';
 const repo = 'ywataru80-eng/boki-rpg-app';
@@ -91,10 +91,36 @@ function transition(prior, now, moved) {
   return {first:prior.first_attempt_at,attempt,alternate};
 }
 
-async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=curriculum}={}) {
+// Incident 49998806749 / job 154119820559 failed at worker.cjs:222
+// (await save(intent)), BEFORE the B create at :225. Only this exact,
+// reviewed pre-dispatch snapshot is safe to resume across the old lease.
+// No generic inference from age, absence of a comment, or failed job status.
+function knownUnsent(control,last,state,sourceHash,now) {
+  return control?.id===7798291647 && control.updated_at==='2026-12-17T07:14:21Z' &&
+    control.created_at==='2026-12-17T07:14:03Z' &&
+    hash(control.body)==='562d6173c606890f05f78b94a3690b7f0f6d04c2eda423d1e4f9061e0c6d53e4' &&
+    last?.id===7798294749 && last.created_at==='2026-12-17T07:14:11Z' &&
+    hash(last.body)==='39bb5b195bea1c3a2c41b6f972229ab22f74861b9464f8803840134df0e5ef3d' &&
+    sourceHash===state.input_hash && now>=state.lease_expiry;
+}
+
+// Two reads total per operation, including a stale read immediately after
+// mutation. A retry never replays a POST or accepts a partial page.
+async function snapshot(load,pause,validate=v=>v) {
+  for(let n=0;n<2;n++){
+    try { return validate(await load()); }
+    catch(e){
+      if(n || !(e.code==='EAGAIN_SNAPSHOT' || ['ECONNRESET','ETIMEDOUT','EAI_AGAIN','EPIPE'].includes(e.code) ||
+        [408,429,500,502,503,504].includes(e.status))) throw e;
+      await pause(2500);
+    }
+  }
+}
+
+async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=curriculum,retryTicket=null}={}) {
   const {proof,canWrite}=io;
-  const expiry=now()+420000;
-  const live=()=>read(()=>io.load(),pause);
+  const expiry=retryTicket?retryTicket.expiry:now()+420000;
+  const live=validate=>snapshot(()=>io.load(),pause,validate);
   let view=await live();
   const pinned=await source();
   const immutable=hash(pinned);
@@ -122,6 +148,11 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
   };
   let {events,control,state}=await decode(view);
   const tip=()=>events.at(-1).id;
+  if(retryTicket){
+    assert(canWrite && view.approved && state?.status==='RETRY' && state.last_error==='pre_dispatch' &&
+      state.owner===proof.run && state.before===tip() && state.input_hash===immutable &&
+      now()<expiry && state.lease_expiry===expiry && hash(view)===retryTicket.digest,'retry binding lost');
+  }
   // The mutable outbox is separate from immutable A/B/C/D. It is never an
   // authorization. A saved intent without an observable result is ambiguous.
   const moved=state && state.status!=='COMPLETED' && tip()!==state.before;
@@ -130,13 +161,17 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
     assert.equal(events.at(-2)?.id,state.before,'unexpected intervening stage');
     assert.equal(hash(view.comments.find(x=>x.id===tip()).body),state.output_hash,'unexpected receipt');
   }
-  const plan=transition(state,now(),moved);
+  const recovered=state?.status==='COMMITTING' && !moved && view.comments.length===556 &&
+    knownUnsent(control,view.comments.at(-1),state,immutable,now());
+  const plan=transition(recovered?null:state,now(),moved);
   const writable=canWrite && view.approved;
+  const uncertain=state?.status==='COMMITTING' && !moved && !recovered;
+  const wouldStop=!view.approved?'approval missing':uncertain?'unconfirmed POST':plan.stop;
   let result;
   const calculateNow=()=>calculate(pinned,events,proof,!!plan.alternate);
   const preview=()=>({status:result.status==='WAITING_AI'?'WAITING_AI':'DRY_RUN',seq:result.seq,
     stage:result.stage,task:result.task_id,recordsSHA:result.recordsSHA,snapshot:result.snapshot,
-    candidate:result.body?hash(result.body):null,officialApproved:0});
+    wouldStop,resume:recovered?'verified-unsent-B':undefined,candidate:result.body?hash(result.body):null,officialApproved:0});
   const write=async(id,body,starting=()=>{})=>{
     assert(writable && body.length<59000);
     const latest=await live();
@@ -147,7 +182,13 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
     starting();
     let ack;
     try { ack=await io.post(id,body); } catch { /* reconcile before deciding */ }
-    const after=await live();
+    const after=await live(candidate=>{
+      // An exact copy of the pre-write list may be a stale replica.
+      // Any other difference must pass the full receipt checks below.
+      if(candidate.approved && hash(candidate.comments)===hash(view.comments))
+        throw Object.assign(Error('unknown outcome'),{code:'EAGAIN_SNAPSHOT'});
+      return candidate;
+    });
     const found=id?after.comments.find(c=>c.id===id):after.comments.at(-1);
     assert(found && found.body===body && (!ack || ack.id===found.id),'unknown outcome');
     bot(found);
@@ -175,7 +216,7 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
     return {status:'COMPLETED',seq:result.seq,recordsSHA:result.recordsSHA,snapshot:result.snapshot,
       task:prior.task_id,next:result.task_id,comments:events.slice(-4).map(c=>c.id),officialApproved:0};
   };
-  if(writable && state?.status==='COMMITTING' && !moved) {
+  if(writable && uncertain) {
     // A killed process may have dispatched the POST. Never recreate that
     // intent merely because its lease expired or a read returned no match.
     return {status:now()<state.lease_expiry?'RUNNING':'BLOCKED',reason:'unconfirmed POST',stage:state.stage};
@@ -193,6 +234,13 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
     await io.guard(view);
     await save(s);
     throw e;
+  }
+  if(recovered){
+    assert(result.seq===104 && result.stage==='B' && result.task_id===state.task_id &&
+      result.record===state.evidence && result.nextChain===state.expectedChain &&
+      result.nextSnapshot===state.expectedSnapshot,'recovery replay mismatch');
+    assert.equal(hash(result.body+trailer+JSON.stringify({...state.proof,payload:hash(result.body)})+' -->'),
+      state.output_hash,'B payload changed');
   }
   if(!writable) return preview();
   if(moved && state.stage==='D') return finish(state);
@@ -219,15 +267,37 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
       last_progress_at:view.comments.find(c=>c.id===tip()).created_at,last_error:null,
       next_action:'verify '+result.stage,dependencies:[pinned.packet.catalogSha256,result.subject,result.audit],
       officialApproved:0};
-    await save(intent);
     let started=false, saved;
     try {
+      await save(intent);
       saved=await write(undefined,body,()=>{started=true;});
     } catch(e) {
       // Only a proven pre-dispatch failure may be marked retryable. If the
       // lease or approval disappeared, even the state update must fail closed.
-      if(!started) await save({...intent,status:'RETRY',last_error:'pre_dispatch',
-        next_action:'recheck the unsent stage'});
+      if(!started){
+        // This stack has not called createComment for the stage. If the
+        // intent itself was written but its readback failed, adopt it only
+        // after verifying the exact expected single change and authorization.
+        const fresh=await live();
+        const row=stateRow(fresh.comments);
+        if(row && row.body===marker+JSON.stringify({state:intent,checksum:hash(intent)})){
+          bot(row);
+          const expected=[...view.comments];
+          if(control){
+            assert.equal(row.id,control.id);
+            expected[expected.findIndex(c=>c.id===control.id)]=row;
+          }else expected.push(row);
+          assert.deepEqual(fresh.comments,expected,'pre-dispatch conflict');
+          assert(fresh.approved);
+          await io.verify(intent.proof,row.updated_at);
+          control=row;
+          view=fresh;
+          await save({...intent,status:'RETRY',last_error:'pre_dispatch',
+            next_action:'recheck the unsent stage'});
+          if(plan.attempt===1 && now()<expiry && e.code==='EAGAIN_SNAPSHOT')
+            e.retryTicket={digest:hash(view),expiry};
+        }
+      }
       throw e;
     }
     const reread=await decode(view);

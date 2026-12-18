@@ -88,6 +88,10 @@ function offline() {
   f.io.post=async(id,body)=>{if(!body.startsWith(marker)){sent++;throw Error('unknown');}return original(id,body);};
   await assert.rejects(f.go(),/unknown outcome/);f.options.now=()=>600000;
   assert.equal((await f.go()).status,'BLOCKED');assert.equal(sent,1);
+  f.io.canWrite=false;
+  assert.equal((await f.go()).wouldStop,'unconfirmed POST');assert.equal(sent,1);
+  f.view.approved=false;
+  assert.equal((await f.go()).wouldStop,'approval missing');assert.equal(sent,1);
   f=offline();f.io.guard=async()=>{throw Error('stale main');};
   await assert.rejects(f.go(),/stale main/);assert.equal(f.view.comments.length,1);
   f=offline();let interrupted=true;
@@ -96,6 +100,65 @@ function offline() {
   }};
   await assert.rejects(f.go(),/pre-dispatch/);assert.equal(f.view.comments.length,2);
   assert.equal((await f.go()).seq,105);
+  // The preflight uses a read-only token and never runs pull-request code.
+  const pre=yaml.split('  issue259_preflight:')[1].split('  issue259_journal:')[0];
+  assert(pre.includes('issues: read')&&!pre.includes(': write'));
+  assert(pre.includes('github.event.workflow_run.head_sha == github.sha'));
+  assert(pre.includes("github.event.workflow_run.head_branch == 'main'"));
+  const {connect}=require('../scripts/issue259/github.cjs');
+  const args={github:{rest:{}},context:{sha:head,eventName:'workflow_run',ref:'refs/heads/main',
+    runId:301,repo:{owner:'ywataru80-eng',repo:'boki-rpg-app'}},
+    env:{GITHUB_WORKFLOW_SHA:head,GITHUB_WORKFLOW_REF:repo+'/'+path+'@refs/heads/main',
+      GITHUB_REPOSITORY_ID:String(id),GITHUB_RUN_ATTEMPT:'1'},local:()=>tree};
+  const probe=await connect(args);
+  assert.equal(probe.canWrite,false);
+  assert.throws(()=>probe.post(null,'forbidden'),/read only/);
+  assert.equal((await connect({...args,context:{...args.context,eventName:'schedule'},
+    env:{...args.env,GITHUB_RUN_ATTEMPT:'2'}})).canWrite,false);
+  // Reproduce the real 9s update propagation gap at B without ignoring a
+  // single second difference. Only coherent snapshots may ever be returned.
+  const t0='2026-12-17T07:14:12Z',t1='2026-12-17T07:14:21Z';
+  const rows=comments.map(c=>({...c,created_at:c.updated_at,body:'fixture',user:owner,issue_url:issue}));
+  rows[552].updated_at=t1;
+  let reads=0;
+  const rest={issues:{get:()=>({data:{...meta,updated_at:reads++===0?t0:t1}}),listComments:()=>({data:rows.slice(-1)}),listEvents:()=>{}},
+    repos:{getCommit:()=>({data:{sha:head,commit:{tree:{sha:tree}}}})}};
+  const testIO=await connect({...args,github:{rest,paginate:async fn=>fn===rest.issues.listEvents?labels:rows},
+    local:(op,name)=>op==='status'?'':name==='HEAD'?head:tree});
+  await assert.rejects(testIO.load(),{code:'EAGAIN_SNAPSHOT'});
+  assert.equal((await testIO.load()).updated,t1);
+  assert.equal(reads,4);
+  let countReads=0;
+  rest.issues.get=()=>({data:{...meta,updated_at:t1,comments:countReads++===0?554:555}});
+  await assert.rejects(testIO.load(),{code:'EAGAIN_SNAPSHOT'});
+  await assert.rejects(testIO.load(),{code:'EAGAIN_SNAPSHOT'});
+  rows.push({...rows.at(-1),id:555,updated_at:t1});
+  assert.equal((await testIO.load()).comments.length,555);
+  // Lose both snapshots after the B checkpoint. Durable RETRY must be bound
+  // to the same lease, tip, payload and approval. Unknown sends stay blocked.
+  f=offline();
+  const load2=f.io.load,send2=f.io.post;let gap=0,posted=0,ticket;
+  f.io.post=async(id,body)=>{
+    if(!body.startsWith(marker))posted++;
+    else if(!ticket && body.includes('"stage":"B"') && body.includes('"status":"COMMITTING"'))gap=2;
+    return send2(id,body);
+  };
+  f.io.load=async()=>{
+    if(gap>0){gap--;throw Object.assign(Error('issue changed'),{code:'EAGAIN_SNAPSHOT'});}
+    return load2();
+  };
+  await assert.rejects(f.go(),e=>{ticket=e.retryTicket;return !!ticket;});
+  assert.equal(posted,1);
+  assert.equal(JSON.parse(f.view.comments[1].body.slice(marker.length)).state.status,'RETRY');
+  f.options.retryTicket=ticket;
+  f.view.updated='changed';
+  await assert.rejects(f.go(),/binding lost/);
+  delete f.view.updated;
+  f.options.now=()=>ticket.expiry;
+  await assert.rejects(f.go(),/binding lost/);
+  f.options.now=()=>4000;
+  assert.equal((await f.go()).seq,105);assert.equal(posted,4);
+  await assert.rejects(f.go(),/binding lost/);assert.equal(posted,4);
   const src=await curriculum();
   cp.execFileSync('python3',['-I','-B','tests/issue259-journey.py'],{input:JSON.stringify(src),stdio:['pipe','inherit','inherit']});
   console.log('ISSUE259_ACTIONS_CONTRACT_PASS',hash(src.packet.rows));
