@@ -25,6 +25,27 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
+      - name: Exercise public run metadata with the existing read-only client
+        if: github.event_name == 'pull_request' && github.repository == 'ywataru80-eng/boki-rpg-app'
+        uses: actions/github-script@v7
+        with:
+          retries: 0
+          script: |
+            const base = 'GET /repos/ywataru80-eng/boki-rpg-app/actions/';
+            const get = async suffix => (await github.request(base + suffix,
+              {request: {retries: 0, redirect: 'error', signal: AbortSignal.timeout(12000)}})).data;
+            const run = await get('runs/' + context.runId);
+            if (run.id !== context.runId || run.event !== 'pull_request' ||
+                run.workflow_id !== 384762903 || run.repository.id !== 1338037450)
+              throw Error('Unexpected workflow identity');
+            const past = await get('workflows/384762903/runs?event=schedule&branch=main&per_page=100');
+            if (!past.workflow_runs.some(r => r.event === 'schedule' && r.repository.id === 1338037450))
+              throw Error('Missing schedule history');
+            const main = context.payload.pull_request.base.sha;
+            const checks = await get('runs?event=push&branch=main&head_sha=' + main + '&per_page=100');
+            if (!checks.workflow_runs.some(r => r.event === 'push' && r.head_sha === main))
+              throw Error('Missing base branch history');
+            core.info('ISSUE259_EXISTING_CLIENT_READ_PASS');
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -93,7 +114,8 @@ jobs:
             '20261214-262': 'scripts/validate-issue259-partial-successor-262.cjs',
             '20261215-263': 'scripts/validate-issue259-choices-successor-263.cjs',
             '20261217-264': 'scripts/validate-issue259-actions-successor-264.cjs',
-            '20261217-265': 'scripts/validate-issue259-recovery-successor-265.cjs'
+            '20261217-265': 'scripts/validate-issue259-recovery-successor-265.cjs',
+            '20261219-266': 'scripts/validate-issue259-metadata-successor-266.cjs'
           });
           const script = validators[manifest.release];
           assert(script, 'unknown release: '+manifest.release);

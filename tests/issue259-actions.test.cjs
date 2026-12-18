@@ -105,6 +105,47 @@ function offline() {
   assert(pre.includes('issues: read')&&!pre.includes(': write'));
   assert(pre.includes('github.event.workflow_run.head_sha == github.sha'));
   assert(pre.includes("github.event.workflow_run.head_branch == 'main'"));
+  // Exercise the real request adapter without a token or the network.
+  const {runMetadata}=require('../scripts/issue259/github.cjs');
+  const prefix='GET /repos/'+repo+'/actions/';
+  async function probeRuns(path,failures=[],data=runner){
+    const log={requests:[],waits:[]};
+    const fake={request:async(route,opts)=>{
+      log.requests.push(route);
+      assert.equal(opts.request.retries,0);
+      assert.equal(opts.request.redirect,'error');
+      if(failures.length) throw failures.shift();
+      return {status:200,data};
+    }};
+    try{log.result=await runMetadata(fake,path,async n=>{log.waits.push(n);},()=>10000);}
+    catch(e){log.error=e;}
+    return log;
+  }
+  const denied=(headers={},status=403)=>Object.assign(Error('denied'),{status,response:{headers}});
+  for(const resource of ['runs/123','runs/123/attempts/1','workflows/384762903/runs?event=schedule&branch=main&per_page=100',
+      'runs?event=push&branch=main&head_sha='+head+'&per_page=100']){
+    const log=await probeRuns(resource);
+    assert.deepEqual(log.requests,[prefix+resource]);assert.equal(log.result,runner);
+  }
+  for(const bad of ['runs/123/rerun','runs/../issues','runs/123?branch=main','https://example.invalid/','runs/123/attempts/2']){
+    const log=await probeRuns(bad);
+    assert.equal(log.requests.length,0);assert.match(log.error.message,/unexpected metadata/);
+  }
+  for(const failure of [denied(),denied({},401),denied({'retry-after':'600'}),denied({'x-ratelimit-remaining':'0'}),
+      denied({'x-ratelimit-remaining':'0','x-ratelimit-reset':'150'}),denied({'retry-after':'invalid'},429)]){
+    const log=await probeRuns('runs/123',[failure]);
+    assert.equal(log.error,failure);assert.equal(log.requests.length,1);assert.deepEqual(log.waits,[]);
+  }
+  for(const [failure,ms] of [[denied({'retry-after':'2'}),2000],[denied({},429),60000],
+    [denied({'x-ratelimit-remaining':'0','x-ratelimit-reset':'14','retry-after':'3'}),5000],
+    [denied({},503),1000]]){
+    const log=await probeRuns('runs/123',[failure]);
+    assert.equal(log.result,runner);assert.equal(log.requests.length,2);assert.deepEqual(log.waits,[ms]);
+  }
+  const unavailable=await probeRuns('runs/123',[denied({},503),denied({},503)]);
+  assert.equal(unavailable.error.status,503);assert.equal(unavailable.requests.length,2);
+  assert.match((await probeRuns('runs/123',[],null)).error.message,/invalid metadata/);
+  console.log('ISSUE259_RUN_METADATA_PASS');
   const {connect}=require('../scripts/issue259/github.cjs');
   const args={github:{rest:{}},context:{sha:head,eventName:'workflow_run',ref:'refs/heads/main',
     runId:301,repo:{owner:'ywataru80-eng',repo:'boki-rpg-app'}},
