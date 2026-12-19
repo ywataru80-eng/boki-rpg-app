@@ -693,7 +693,14 @@
       const written = io.storageWrite(storage,model.key,nextProgress) && io.storageWrite(storage,rpg.key,nextCharacter);
       const committed = written && (typeof storage.removeItem === 'function' ? io.storageRemove(storage,key) : io.storageWrite(storage,key,''));
       if (committed) return true;
-      const recovered = Controller.recoverAnswerTransaction(storage,model.key,rpg.key);
+      let recovered = Controller.recoverAnswerTransaction(storage,model.key,rpg.key);
+      // A journal removal can succeed even if the caller loses the acknowledgement.
+      // After recovery accept only a verified pair. Block stale in-memory saves if ambiguous.
+      if (written && recovered) {
+        const p = io.storageRead(storage,model.key), c = io.storageRead(storage,rpg.key);
+        if (p.ok && c.ok && p.value === nextProgress && c.value === nextCharacter) return true;
+        recovered = p.ok && c.ok && p.value === progress.value && c.value === character.value;
+      }
       restoreMemory();
       if (!recovered) { storageSessions.get(storage)?.block(); model.storageWriteBlocked = true; rpg.save = () => false; }
       return false;

@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from control import control
 from derive import derive
+import tables
 
 ARCHIVE = '289ec7fe6bd5a2bb940412a254a07fea87ad71968b4bbd25b77df4cb05ea2fea'
 CATALOG = 'e963920605b79c84045602cf6853dad7c8b23f008f4b4ca15824d83f887b9644'
@@ -94,6 +95,24 @@ def evaluate(q, row, review):
     return evidence, digest(r)
 
 
+class RecordChain:
+    """SHA256 of the canonical JSON array, retaining its prefix across stages."""
+    def __init__(self):
+        self.prefix = hashlib.sha256(b'[')
+        self.size = 0
+
+    def append(self, record):
+        if self.size:
+            self.prefix.update(b',')
+        self.prefix.update(canonical(record).encode())
+        self.size += 1
+
+    def digest(self):
+        h = self.prefix.copy()
+        h.update(b']')
+        return h.hexdigest()
+
+
 class Database:
     def __init__(self, src, initial):
         self.q = src['questions']
@@ -101,10 +120,35 @@ class Database:
         self.db = sqlite3.connect(':memory:')
         self.db.execute('CREATE TABLE checks(id TEXT PRIMARY KEY, evidence TEXT NOT NULL)')
         self.checks = set()
+        self.reviewed = {}
+        self.table_data = None
+        self.table_ids = sorted((k for k, q in self.q.items() if q['type'] != 'journal'),
+                                key=lambda k: (self.rows[k]['usage'] != 'learning', k))
+        require(len(self.table_ids) == 155, 'unexpected table count')
         for e in initial:
             self.insert(e)
 
+    def table(self, k):
+        if self.table_data is None:
+            self.table_data = tables.derive_tables(self.q, digest)
+        results, hashes = self.table_data
+        return tables.evidence(self.q[k], self.rows[k], results[k], hashes[k], digest)
+
     def insert(self, e):
+        k = e['id']
+        if self.q[k]['type'] == 'journal':
+            self.validate_journal(e)
+        else:
+            require(canonical(e) == canonical(self.table(k)[0]), 'invalid table evidence')
+        with self.db:
+            self.db.execute('INSERT INTO checks VALUES(?,?)', (k,canonical(e)))
+        self.checks.add(k)
+        if e['editorial']['result']=='PASS':
+            self.reviewed[k] = dict(id=k, usage=e['usage'], subjectSha256=e['subjectSha256'],
+                **{key: dict(result='PASS', artifactSha256=digest(e[key]))
+                   for key in ('scope','accounting','editorial')})
+
+    def validate_journal(self, e):
         k = e['id']
         r, q = self.rows[k], self.q[k]
         a, t = e['accounting'], e['editorial']
@@ -117,26 +161,29 @@ class Database:
         require(normalize(a['actual']) == normalize(a['expected']) == normalize(q['answer'])
                 and sum(x['amount'] for x in a['expected']['credit']) ==
                 sum(x['amount'] for x in a['expected']['debit']), 'historical amounts')
-        with self.db:
-            self.db.execute('INSERT INTO checks VALUES(?,?)', (k,canonical(e)))
-        self.checks.add(k)
 
     def pending(self):
         journals = sorted(k for k in self.q if k not in self.checks and self.q[k]['type'] == 'journal')
-        return next((k for role in ('core','review','transfer') for k in journals
-                     if self.q[k]['learningRole'] == role), None)
+        if journals:
+            return next(k for role in ('core','review','transfer') for k in journals
+                        if self.q[k]['learningRole'] == role)
+        return next((k for k in self.table_ids if k not in self.checks), None)
 
     def snapshot(self, head, tree):
         require(self.db.execute('PRAGMA integrity_check').fetchone() == ('ok',), 'integrity')
-        checks = [json.loads(x[0]) for x in self.db.execute('SELECT evidence FROM checks ORDER BY id')]
-        records = [dict(id=e['id'], usage=e['usage'], subjectSha256=e['subjectSha256'],
-                   **{k: dict(result='PASS',artifactSha256=digest(e[k])) for k in ('scope','accounting','editorial')})
-                   for e in checks if e['editorial']['result']=='PASS']
+        # Read the actual canonical bytes from this new SQLite database. Do not
+        # parse and re-encode all preceding rows on every D verification.
+        checks = [x[0] for x in self.db.execute('SELECT CAST(evidence AS BLOB) FROM checks ORDER BY id')]
+        records = [self.reviewed[k] for k in sorted(self.reviewed)]
         states = dict(REVIEWED=len(records), NEEDS_REVIEW=len(checks)-len(records), PENDING=342-len(checks))
         snap = dict(baseline=head, tree=tree, questionsSha256=QUESTIONS, catalogSha256=CATALOG,
-                    kind='AI preliminary review; not authenticated approval', states=states, checks=checks,
+                    kind='AI preliminary review; not authenticated approval', states=states, checks=[],
                     reviewRecords=dict(year='FY2027',catalogSha256=CATALOG,records=records),officialApproved=0)
-        return digest(snap), states
+        prefix, suffix = canonical(snap).encode().split(b'"checks":[]')
+        h = hashlib.sha256(prefix + b'"checks":[')
+        h.update(b','.join(checks))
+        h.update(b']' + suffix)
+        return h.hexdigest(), states
 
 
 def make_record(seq, prev, head, tree, evidence):
@@ -151,6 +198,7 @@ def historical(db, events):
             digest([[x['id'], x['body'], x['created_at'], x['updated_at'], x['user']['id'], x['user']['login']]
                     for x in old]) == HISTORY, 'legacy order, text or writer')
     records, prev = [], ARCHIVE
+    chain = RecordChain()
     for seq in range(1,105):
         group = old[seq-1:seq] if seq<=7 else old[7+4*(seq-8):7+4*(seq-7)]
         row = group[0 if seq<=7 else 2]
@@ -159,10 +207,11 @@ def historical(db, events):
         require(r == make_record(seq,prev,head,tree,r['evidence']), 'legacy chain')
         db.insert(r['evidence'])
         records.append(r)
+        chain.append(r)
         prev = r['recordSha256']
         if seq>=31:
             snap, states = db.snapshot(head,tree)
-            require(snap in group[3]['body'] and digest(records) in group[3]['body'], 'legacy D')
+            require(snap in group[3]['body'] and chain.digest() in group[3]['body'], 'legacy D')
     require(digest(records)==CHAIN and snap==SNAPSHOT, 'migration boundary')
     return records, snap, states
 
@@ -172,12 +221,16 @@ def render(r, audit, snap, chain, counts, following, ids):
     h = (f"id={k} seq={seq} recordSha256={r['recordSha256']} prev={r['prev']} "
          f"baseline={r['baseline']} tree={r['tree']} snapshot={snap}")
     links = ''.join(f' {stage}=comment-{i}' for stage,i in zip('ABC',ids))
+    table = 'cells' in r['evidence']['accounting']['actual']
     note = ' Actionsによる暫定照合。NEEDS_REVIEW、正式承認0。'
+    if table:
+        note = ' 表形式の機械検算。出題区分・解説は未審査。NEEDS_REVIEW、正式承認0。'
     payload = '\n'+FENCE+'json\n'+canonical(r)+'\n'+FENCE
     if not ids:
         return '[STAGE v7.2] A=CANDIDATE_READY '+h+note+payload
     if len(ids)==1:
-        return '[STAGE v7.2] B=VERIFIED '+h+links+' 原資料からの検算と独立審査証拠が一致。検算SHA256='+audit+'。'+note
+        finding = ' 原資料からの独立再計算と全入力欄が一致。' if table else ' 原資料からの検算と独立審査証拠が一致。'
+        return '[STAGE v7.2] B=VERIFIED '+h+links+finding+'検算SHA256='+audit+'。'+note
     if len(ids)==2:
         return f'[JOURNAL v1 seq={seq} id={k}]'+links+' snapshot='+snap+note+payload
     return ('[STAGE v7.2] D=REPLAY_VERIFIED '+h+links+' 新規DBでCまでの再生一致。recordsSHA='+chain+
@@ -189,26 +242,35 @@ def project(src, events, current):
     bundle = load_bundle()
     db = Database(src, bundle['initial'])
     records, snap, states = historical(db, events)
+    require(digest(bundle)=='8042af3560cc409f5d198007eb093f7f20b74a93e101f348c586986905c57535',
+            'review evidence digest')
+    prefix = RecordChain()
+    for r in records:
+        prefix.append(r)
     tail = events[395:]
     while True:
         n, k = len(records), db.pending()
-        out = dict(seq=n, snapshot=snap, recordsSHA=digest(records), states=states,
+        out = dict(seq=n, snapshot=snap, recordsSHA=prefix.digest(), states=states,
                    task_id=k, officialApproved=0, stage='A', status='WAITING_AI', body=None)
-        if not k or k not in bundle['reviews']:
-            require(not tail, 'missing review for existing event')
-            return out
-        require(digest(bundle)=='8042af3560cc409f5d198007eb093f7f20b74a93e101f348c586986905c57535',
-                'review evidence digest')
+        if k is None:
+            require(not tail and n == 321 and states['PENDING'] == 0, 'unexpected terminal state')
+            return dict(out, reason='SPECIALIST_REVIEW_REQUIRED')
         q = db.q[k]
-        e, audit = evaluate(q, db.rows[k], bundle['reviews'][k])
+        if q['type'] == 'journal':
+            require(k in bundle['reviews'], 'missing journal evidence')
+            e, audit = evaluate(q, db.rows[k], bundle['reviews'][k])
+        else:
+            e, audit = db.table(k)
         base = tail[0]['proof'] if tail else current
         r = make_record(n+1, records[-1]['recordSha256'], base['head'], base['tree'], e)
         db.insert(e)
         snap, states = db.snapshot(r['baseline'],r['tree'])
         records.append(r)
-        ids, chain = [], digest(records)
+        prefix.append(r)
+        ids, chain = [], prefix.digest()
+        following = db.pending()
         for stage in 'ABCD':
-            body = render(r,audit,snap,chain,states,db.pending(),ids)
+            body = render(r,audit,snap,chain,states,following,ids)
             if not tail:
                 return dict(out, stage=stage, status='READY', body=body, subject=e['subjectSha256'],
                             record=r['recordSha256'], nextSnapshot=snap, nextChain=chain, audit=audit)

@@ -200,7 +200,85 @@ function offline() {
   f.options.now=()=>4000;
   assert.equal((await f.go()).seq,105);assert.equal(posted,4);
   await assert.rejects(f.go(),/binding lost/);assert.equal(posted,4);
+  const {batch}=require('../scripts/issue259/batch.cjs');
+  function fixture(){
+    const t=offline();
+    t.io.capacity=()=>({ms:550000,remaining:1000});
+    t.io.successful=async()=>true;
+    t.options.report=()=>({});
+    t.batch=()=>batch(t.io,t.options);
+    return t;
+  }
+  let b=fixture();
+  const firstThree=await b.batch();
+  assert.deepEqual(firstThree.completed.map(q=>q.seq),[105,106,107]);
+  assert.equal(firstThree.cap,3);
+  assert.equal((await b.batch()).status,'ALREADY_SAVED');
+  assert.equal(b.view.comments.length,14);
+  b.io.proof.run++;
+  assert.deepEqual((await b.batch()).completed.map(q=>q.seq),[108,109,110,111,112]);
+  b.io.successful=async()=>false;
+  b.io.proof.run++;
+  assert.equal((await b.batch()).cap,3);
+  b.io.proof.run++;
+  b.io.proof.tree='c'.repeat(40);
+  b.io.successful=async()=>true;
+  assert.equal((await b.batch()).cap,3);
+  for(const cause of ['time','quota']){
+    b=fixture();
+    b.io.capacity=()=>({ms:cause==='time' && b.view.comments.length>=6?80000:500000,
+      remaining:cause==='quota' && b.view.comments.length>=6?185:950});
+    assert.equal((await b.batch()).completed.length,1);
+    assert.equal(b.view.comments.length,6);
+  }
+  b=fixture();
+  const sendBatch=b.io.post;
+  b.io.post=async(id,body)=>{
+    if((b.view.comments.length===8 && !id))throw Error('unconfirmed');
+    return sendBatch(id,body);
+  };
+  await assert.rejects(b.batch(),/unknown outcome/);
+  assert.equal(b.view.comments.length,8);
+  b.io.proof.run++;b.options.now=()=>700000;
+  assert.equal((await b.batch()).status,'BLOCKED');
+  b=fixture();
+  b.options.report=()=>{b.view.approved=false;};
+  await assert.rejects(b.batch(),/concurrent change|approval/);
+  assert.equal(b.view.comments.length,6);
+  b=fixture();
+  const readBatch=b.io.load;
+  b.io.load=async()=>{
+    const v=await readBatch();
+    if(v.comments[1]?.body.includes('"status":"COMPLETED"'))v.comments.at(-1).body+='!';
+    return v;
+  };
+  await assert.rejects(b.batch());
+  assert.equal(b.view.comments.length,6);
+  for(const n of [1200,1423,1424]){
+    const list=Array.from({length:n},(_,i)=>({id:i+1,updated_at:stamp}));
+    const full={...meta,comments:n};
+    const check=()=>stable(full,full,list,list.at(-1));
+    if(n===1424)assert.throws(check);else check();
+  }
+  // The change window includes updates to the outbox, even though its id
+  // predates all recent appended receipts. Two seconds of overlap are required.
+  rest.issues.get=()=>({data:{...meta,updated_at:t1,comments:555}});
+  const older=await testIO.load();
+  let since;
+  args.github={rest,paginate:async(fn,params)=>{
+    if(fn===rest.issues.listEvents)return labels;
+    since=params.since;
+    return rows.filter(row=>Date.parse(row.updated_at)>Date.parse(since));
+  }};
+  args.local=(op,name)=>op==='status'?'':name==='HEAD'?head:tree;
+  rows[3]={...rows[3],updated_at:t1,body:'changed outbox'};
+  assert.equal((await (await connect(args)).refresh(older)).comments[3].body,'changed outbox');
+  assert.equal(Date.parse(since),Date.parse(t1)-2000);
+  console.log('ISSUE259_BATCH_3_5_GATES_PASS');
+  for(const file of ['tests/issue259-exam-recovery.cjs','tests/review-queue.test.cjs'])
+    cp.execFileSync(process.execPath,[file],{stdio:'inherit'});
   const src=await curriculum();
+  cp.execFileSync('python3',['-I','-B','tests/test_tables.py'],{input:JSON.stringify(src),stdio:['pipe','inherit','inherit']});
   cp.execFileSync('python3',['-I','-B','tests/issue259-journey.py'],{input:JSON.stringify(src),stdio:['pipe','inherit','inherit']});
   console.log('ISSUE259_ACTIONS_CONTRACT_PASS',hash(src.packet.rows));
 })().catch(e=>{console.error(e);process.exitCode=1;});
