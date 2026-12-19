@@ -3,7 +3,8 @@
 // Only public run metadata is requested. No personal token, no
 // actions:write, no access to private workflow logs or artifacts.
 const assert = require('node:assert/strict');
-const {execute,git,repo,path,job,issue} = require('./worker.cjs');
+const {batch}=require('./batch.cjs');
+const {snapshot,git,repo,path,job,issue} = require('./worker.cjs');
 const root='https://github.com/'+repo+'/actions/runs/';
 const identifier=1338037450;
 const workflow=384762903;
@@ -73,7 +74,8 @@ async function runMetadata(github,resource,pause=wait,now=Date.now) {
 }
 function metadata(m) {
   assert.equal(m.number,259);
-  assert(m.url===issue && m.state==='open' && !m.pull_request && m.comments>=554 && m.comments<1200);
+  assert(m.url===issue && m.state==='open' && !m.pull_request && Number.isSafeInteger(m.comments) &&
+    m.comments>=554 && m.comments<=554+1+4*(342-21-104));
   return [m.comments,m.updated_at,m.labels.map(l=>l.name).sort()];
 }
 function normalize(c) {
@@ -106,7 +108,13 @@ async function connect({github,context,env=process.env,lookup=resource=>runMetad
   const {owner,repo:name}=context.repo;
   const args={owner,repo:name};
   const {issues,checks,repos,pulls}=github.rest;
-  const request=async(fn,options)=> (await fn({...args,...options})).data;
+  let remaining=Infinity,deadline=Date.now()+570000;
+  const request=async(fn,options)=>{
+    const r=await fn({...args,...options});
+    const left=Number(r.headers?.['x-ratelimit-remaining']);
+    if(Number.isSafeInteger(left)) remaining=Math.min(remaining,left);
+    return r.data;
+  };
   const pages=(fn,options)=>github.paginate(fn,{...args,...options,per_page:100});
   const head=context.sha,tree=local('rev-parse','HEAD^{tree}');
   assert(owner+'/'+name===repo && context.ref==='refs/heads/main' && env.GITHUB_WORKFLOW_SHA===head &&
@@ -127,21 +135,33 @@ async function connect({github,context,env=process.env,lookup=resource=>runMetad
     assert.equal(a.length,1);return normalize(a[0]);
   });
   const allChecks=()=>pages(checks.listForRef,{ref:head,filter:'all'});
-  const current=async()=>{
+  const current=async checkRows=>{
     const run=await lookup('runs/'+currentId);
-    const active=(await allChecks()).filter(c=>matches(c,run,job)&&c.status==='in_progress');
+    const active=checkRows.filter(c=>matches(c,run,job)&&c.status==='in_progress');
     assert(run.status==='in_progress' && active.length===1,'job not running');
     if(!proof.check) proof.check=active[0].id;
     proven(run,active[0],proof,new Date().toISOString());
+    deadline=Math.min(deadline,Date.parse(active[0].started_at)+570000);
+    assert(Date.now()<deadline,'job time exhausted');
     records.set(currentId,run);
     verified.set(proof.check,active[0]);
   };
-  const load=async()=>{
+  const read=async previous=>{
+    // Since is exclusive and second-granular. Overlap the last two seconds
+    // and reconcile by comment id, including edits to the older outbox.
+    const since=previous?new Date(Date.parse(previous.updated)-2000).toISOString():null;
     const before=await getMeta();
     metadata(before);
-    await checkHead();
-    const [list,history]=await Promise.all([pages(issues.listComments,{issue_number:259}),events()]);
-    const comments=list.map(normalize);
+    if(!previous)await checkHead();
+    const [list,history]=await Promise.all([pages(issues.listComments,{issue_number:259,...(since?{since}:{})}),events()]);
+    const changes=list.map(normalize);
+    assert.equal(new Set(changes.map(c=>c.id)).size,changes.length,'duplicate page');
+    let comments=changes;
+    if(previous){
+      const current=new Map(previous.comments.map(c=>[c.id,c]));
+      for(const c of changes)current.set(c.id,c);
+      comments=[...current.values()];
+    }
     const [last,after]=await Promise.all([tip(before.comments),getMeta()]);
     // Never accept different timestamps. A just-written checkpoint can be
     // visible before its parent issue catches up. Discard this entire snapshot
@@ -152,17 +172,19 @@ async function connect({github,context,env=process.env,lookup=resource=>runMetad
       throw Object.assign(Error('issue changed while reading'),{code:'EAGAIN_SNAPSHOT'});
     }
     stable(before,after,comments,last);
-    await checkHead();
+    if(!previous)await checkHead();
     return {comments,approved:authorized(after,history),updated:after.updated_at};
   };
+  let listed=false;
   const verify=async(p,stamp)=>{
     assert(positive(p.run)&&positive(p.check)&&/^[0-9a-f]{40}$/.test(p.head),'invalid proof');
-    if(!records.has(p.run)) {
+    if(!listed && !records.has(p.run)) {
+      listed=true;
       // One paged schedule lookup serves the entire historical replay.
       const list=await lookup('workflows/'+workflow+'/runs?event=schedule&branch=main&per_page=100');
       for (const run of list.workflow_runs) records.set(run.id,run);
-      if(!records.has(p.run)) records.set(p.run,await lookup('runs/'+p.run));
     }
+    if(!records.has(p.run)) records.set(p.run,await lookup('runs/'+p.run));
     if(records.get(p.run).run_attempt!==1)
       records.set(p.run,await lookup('runs/'+p.run+'/attempts/1'));
     if(!verified.has(p.check)) verified.set(p.check,await request(checks.get,{check_run_id:p.check}));
@@ -172,44 +194,44 @@ async function connect({github,context,env=process.env,lookup=resource=>runMetad
   };
   const guard=async view=>{
     assert(canWrite && view.approved,'approval missing');
-    const [runs,checkRows,open,history]=await Promise.all([
+    const [runs,checkRows,open]=await Promise.all([
       lookup('runs?event=push&branch=main&head_sha='+head+'&per_page=100'),allChecks(),
-      pages(pulls.list,{state:'open'}),events()]);
+      pages(pulls.list,{state:'open'})]);
     assert.equal(runs.total_count,runs.workflow_runs.length,'incomplete push history');
     green(runs.workflow_runs,checkRows,head);
     assert(!open.some(pr=>pr.base?.ref==='main'),'concurrent production PR');
-    await current();
-    const [meta,last]=await Promise.all([getMeta(),tip(view.comments.length)]);
-    assert(authorized(meta,history) && meta.updated_at===view.updated && meta.comments===view.comments.length,
-      'approval or metadata changed');
-    assert.deepEqual(last,view.comments.at(-1),'concurrent tip');
+    await current(checkRows);
+    const latest=await snapshot(()=>read(view),wait);
+    assert.deepEqual(latest,view,'approval, receipt or history changed');
     await checkHead();
   };
   const post=(id,body)=>{
     assert(canWrite && proof.check,'read only');
+    assert(Date.now()<deadline,'job time exhausted');
     // Disable transport retries on non-idempotent calls, even for gateway errors.
     const requestOptions={request:{retries:0}};
     return id ? request(issues.updateComment,{comment_id:id,body,...requestOptions}) :
       request(issues.createComment,{issue_number:259,body,...requestOptions});
   };
-  return {canWrite,proof,load,verify,guard,post};
+  const successful=async p=>{
+    const run=await lookup('runs/'+p.run);
+    const check=verified.get(p.check);
+    return run.id===p.run && run.workflow_id===workflow && run.path===path &&
+      runIsMain(run,head,'schedule') && run.run_attempt===1 && run.status==='completed' &&
+      run.conclusion==='success' && check?.status==='completed' && check.conclusion==='success' &&
+      matches(check,run,job);
+  };
+  const capacity=()=>({remaining,ms:deadline-Date.now()});
+  return {canWrite,proof,load:()=>read(),refresh:read,verify,guard,post,capacity,successful};
 }
 
 async function run(args) {
   const io=await connect(args);
-  let result;
-  try {result=await execute(io);}
-  catch(e){
-    // Only a durably reconciled, never-dispatched intent can issue this
-    // ticket. Require the identical checkpoint, history and approval again.
-    if(!io.canWrite || !e.retryTicket) throw e;
-    args.core.info('Verified unsent stage. Rechecking snapshot once.');
-    await wait(2500);
-    result=await execute(io,{retryTicket:e.retryTicket});
-  }
+  const result=await batch(io,{log:x=>args.core.info(JSON.stringify(x))});
   args.core.info(JSON.stringify(result));
   if(args.context.eventName==='workflow_run' && result.wouldStop)
     args.core.setFailed('Journal cannot advance: '+result.wouldStop);
+  if(io.canWrite && result.wouldStop) args.core.setFailed('Journal cannot advance: '+result.wouldStop);
   if(['BLOCKED','RETRY','RUNNING'].includes(result.status)) args.core.setFailed('Journal '+result.status);
   return result;
 }

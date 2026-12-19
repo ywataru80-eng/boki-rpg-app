@@ -115,7 +115,8 @@ jobs:
             '20261215-263': 'scripts/validate-issue259-choices-successor-263.cjs',
             '20261217-264': 'scripts/validate-issue259-actions-successor-264.cjs',
             '20261217-265': 'scripts/validate-issue259-recovery-successor-265.cjs',
-            '20261219-266': 'scripts/validate-issue259-metadata-successor-266.cjs'
+            '20261219-266': 'scripts/validate-issue259-metadata-successor-266.cjs',
+            '20261220-267': 'scripts/validate-issue259-batch-successor-267.cjs'
           });
           const script = validators[manifest.release];
           assert(script, 'unknown release: '+manifest.release);

@@ -38,16 +38,18 @@ function project(source,events,current,alternative=false) {
   const input=JSON.stringify({source,events,current});
   const args=['-I','-B','scripts/issue259/replay.py'];
   const options={input,encoding:'utf8',timeout:45000,maxBuffer:1024*1024};
-  const files=['control.py','derive.py','evidence.json','replay.py'];
-  if (alternative || files.some(f=>!fs.existsSync('scripts/issue259/'+f))) {
+  const files=['control.py','derive.py','evidence.json','replay.py','tables.py'];
+  if (alternative || !fs.existsSync('scripts/fy2027-derive-cells.py') || files.some(f=>!fs.existsSync('scripts/issue259/'+f))) {
     // A new checkout can recover a missing local calculation file without
     // importing a script from a comment or downloading another artifact.
     const dir=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'journal-'));
     try {
+      fs.mkdirSync(dir+'/issue259');
+      fs.writeFileSync(dir+'/fy2027-derive-cells.py',cp.execFileSync('git',['show','HEAD:scripts/fy2027-derive-cells.py']));
       for (const file of files) {
-        fs.writeFileSync(dir+'/'+file,cp.execFileSync('git',['show','HEAD:scripts/issue259/'+file]));
+        fs.writeFileSync(dir+'/issue259/'+file,cp.execFileSync('git',['show','HEAD:scripts/issue259/'+file]));
       }
-      args[2]=dir+'/replay.py';
+      args[2]=dir+'/issue259/replay.py';
       return JSON.parse(cp.execFileSync('python3',args,options));
     } finally { fs.rmSync(dir,{recursive:true,force:true}); }
   }
@@ -117,11 +119,13 @@ async function snapshot(load,pause,validate=v=>v) {
   }
 }
 
-async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=curriculum,retryTicket=null}={}) {
+async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=curriculum,retryTicket=null,continuation=null}={}) {
   const {proof,canWrite}=io;
   const expiry=retryTicket?retryTicket.expiry:now()+420000;
   const live=validate=>snapshot(()=>io.load(),pause,validate);
   let view=await live();
+  if(continuation) assert(!retryTicket && canWrite && view.approved && hash(view)===continuation.digest,
+    'changed between questions');
   const pinned=await source();
   const immutable=hash(pinned);
   const stateRow=rows=>{
@@ -148,6 +152,11 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
   };
   let {events,control,state}=await decode(view);
   const tip=()=>events.at(-1).id;
+  if(continuation) assert(state?.status==='COMPLETED' && state.owner===proof.run &&
+    state.seq===continuation.seq && state.last===continuation.last && state.last===tip() &&
+    state.expectedChain===continuation.recordsSHA && state.expectedSnapshot===continuation.snapshot &&
+    state.base_HEAD===proof.head && state.base_TREE===proof.tree && state.input_hash===immutable,
+    'continuation mismatch');
   if(retryTicket){
     assert(canWrite && view.approved && state?.status==='RETRY' && state.last_error==='pre_dispatch' &&
       state.owner===proof.run && state.before===tip() && state.input_hash===immutable &&
@@ -174,15 +183,17 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
     wouldStop,resume:recovered?'verified-unsent-B':undefined,candidate:result.body?hash(result.body):null,officialApproved:0});
   const write=async(id,body,starting=()=>{})=>{
     assert(writable && body.length<59000);
-    const latest=await live();
-    assert.deepEqual(latest,view,'concurrent change');
+    if(!io.refresh)assert.deepEqual(await live(),view,'concurrent change');
     assert.equal(immutable,hash(await source()),'input changed');
-    await io.guard(latest);
+    await io.guard(view);
     assert(now()<expiry,'expired lease');
     starting();
     let ack;
     try { ack=await io.post(id,body); } catch { /* reconcile before deciding */ }
-    const after=await live(candidate=>{
+    // Read the complete history for both C and D. Intermediate writes
+    // use the inclusive change window, retaining the same exact-body checks.
+    const full=!io.refresh || (!id && ['C','D'].includes(result.stage));
+    const after=await snapshot(()=>full?io.load():io.refresh(view),pause,candidate=>{
       // An exact copy of the pre-write list may be a stale replica.
       // Any other difference must pass the full receipt checks below.
       if(candidate.approved && hash(candidate.comments)===hash(view.comments))
@@ -247,9 +258,16 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
   if(state?.status==='COMPLETED') {
     assert.equal(result.recordsSHA,state.expectedChain);
     assert.equal(result.snapshot,state.expectedSnapshot);
-    if(state.owner===proof.run) return {status:'ALREADY_SAVED',seq:result.seq};
+    if(continuation) assert(result.seq===state.seq && result.task_id===continuation.next &&
+      result.stage==='A','wrong next task');
+    if(!continuation && state.owner===proof.run) return {status:'ALREADY_SAVED',seq:result.seq};
   }
   if(!result.body) return preview();
+  if(result.seq>=166) {
+    const audit=await require('../fy2027-cell-audit.cjs').audit();
+    assert(audit.output_hash==='1c6d2e93c35c985f6485d5eaa24a2b40801da5429bec2fdfee280625f40d0d7e' &&
+      audit.checked===563 && audit.officialApproved===0,'table grading check');
+  }
   await io.guard(view); // Attest the live run and bind the job ID before sealing the first intent.
   const start=result.seq;
   const task=result.task_id;
@@ -310,4 +328,4 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
   throw Error('unknown stage');
 }
 
-module.exports={execute,transition,project,curriculum,unpack,checkpoint,hash,git,repo,path,job,issue,marker};
+module.exports={execute,snapshot,transition,project,curriculum,unpack,checkpoint,hash,git,repo,path,job,issue,marker};
