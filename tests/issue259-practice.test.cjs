@@ -85,3 +85,27 @@ for(const [amount,match] of [['36,000','新しい在庫'],['３６，０００',
 }
 assert.equal(JSON.stringify(qs),before);
 console.log('PASS practice 300 IDs, 48 lessons, 28 exact prompts, four study modes, isolated exam and foreign objects');
+
+// Every FY2026 non-exam journal must avoid exact answer labels on the
+// dashboard and in the review queue. Never transform a foreign object.
+const labeled = [];
+for (const q of Object.values(qs)) {
+  for (const mode of ['story','training','review','desk']) {
+    const nav = View.navigationPreview(q,mode);
+    const other = {...q};
+    assert.strictEqual(View.navigationPreview(other,mode),other);
+    assert.strictEqual(View.navigationPreview(q,'exam'),q);
+    assert.strictEqual(View.navigationPreview(q,'unknown'),q);
+    if (catalog.examPool.includes(q.id)) { assert.strictEqual(nav,q); continue; }
+    const original = View.preview(q,mode);
+    assert.equal(nav.question,original.question);
+    if (q.type !== 'journal') { assert.equal(nav.category,original.category); continue; }
+    const accounts = [...q.answer.debit,...q.answer.credit].map(r=>r.account);
+    assert(nav.category && !accounts.includes(nav.category),q.id+' navigation');
+    if (!accounts.includes(original.category)) assert.equal(nav.category,original.category);
+    else if (mode==='story') labeled.push(q.id);
+  }
+}
+assert.deepEqual(labeled.sort(),'J012 J013 J017 J019 J026 J031 J036 J037 J062 J063 J067 J069 J076 J081 J086 J087 J112 J113 J117 J119 J126 J148 J149'.split(' '));
+assert.equal(JSON.stringify(qs),before);
+console.log('PASS exact answer headings removed from 23 more practice navigation entries');

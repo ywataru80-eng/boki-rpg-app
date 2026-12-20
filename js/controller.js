@@ -19,7 +19,7 @@
   const storageSessions = new WeakMap();
   // Only alter learner-facing previews. Admission, search, assessment and
   // progress use the unchanged catalog and account categories.
-  const preview = (question, mode) => root.AppView?.preview?.(question, mode) ?? question;
+  const preview = (question, mode) => root.AppView?.navigationPreview?.(question, mode) ?? question;
   const reloadCommitted=(status,message)=>{
     if(status){status.classList.remove('storage-error');status.textContent=message+'画面を再読み込みします。';}
     try { if(typeof root.location?.reload!=='function')throw Error('reload unavailable');root.location.reload(); }

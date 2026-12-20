@@ -218,11 +218,22 @@
     '払出額＝払出数量×古い在庫の単価。月末は単価ごとに残数×単価を計算し、合計しよう。',
     '月初の69個だけで25個を払い出せる。払出額は25×1,200＝30,000円。残高は44×1,200＋20×1,500＝82,800円。両方を足すと払出前の112,800円に戻る。');
 
-  function lessonFor(question, mode) {
+  // Keep navigation labels separate from authored categories used for grading,
+  // search, spaced repetition and the mastery history.
+  const practiceHeadings = new Map(Object.entries({
+    電子記録債務:'仕入先との決済方法の変更', 電子記録債権:'得意先との決済方法の変更',
+    現金過不足:'レジと帳簿の差額', 小口現金:'係への定額資金の前渡し',
+    借入金:'銀行からの資金調達', 租税公課:'店舗に届いた納付書',
+    受取商品券:'他店発行の券での決済', 差入保証金:'倉庫の契約と敷金',
+    受取手形:'得意先が振り出した証書', 支払手形:'仕入先に渡した証書'
+  }));
+  function isPractice(question, mode) {
     const catalog = root.CurriculumRegistry?.active?.('FY2026');
-    if (!question || !catalog || catalog.questions[question.id] !== question ||
-        !['story', 'training', 'review', 'desk'].includes(mode) || catalog.examPool.includes(question.id)) return null;
-    return practice.get(question.id) || null;
+    return question && catalog && catalog.questions[question.id] === question &&
+      ['story', 'training', 'review', 'desk'].includes(mode) && !catalog.examPool.includes(question.id);
+  }
+  function lessonFor(question, mode) {
+    return isPractice(question, mode) ? practice.get(question.id) || null : null;
   }
 
   function practiceReview(q, answer, guide, score) {
@@ -248,6 +259,11 @@
   }
 
   class AppView {
+    static navigationPreview(question, mode = 'story') {
+      const label = practiceHeadings.get(question?.category);
+      if (label && isPractice(question, mode)) return { category:label, question:question.question };
+      return AppView.preview(question, mode);
+    }
     static preview(question, mode = 'story') {
       const guide = lessonFor(question, mode);
       return guide ? { category:guide.title, question:guide.edit(question.question) } : question;
