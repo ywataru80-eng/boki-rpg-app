@@ -1,5 +1,5 @@
 'use strict';
-const prompts=require('../../tests/fixtures/practice-prompts-268.json');
+const prompts={...require('../../tests/fixtures/practice-prompts-268.json'),...require('../../tests/fixtures/practice-prompts-270.json')};
 // Gen198: 36 accepted Story anchors through actual form grading/rendering.
 // Two real browser engines; isolated local HTTP, never a physical iPhone or Pages claim.
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path'),cp=require('node:child_process');

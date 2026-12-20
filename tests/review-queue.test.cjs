@@ -21,6 +21,18 @@ function append(id,options={}){
 const initial=build([]);
 assert.deepEqual([initial.reviewed,initial.needsReview,initial.pending],[16,5,321]);
 assert(initial.items.every(i=>i.proposed_edit && i.sourceSeq===0));
+// A correction must disappear if the subject is in the exam pool, a
+// table, or the evidence identifies an earlier accounting/scope problem.
+for(const [patch,expected] of [[{},true],[{usage:'exam-only'},false],[{usage:'supplemental'},false],
+  [{accounting:{result:'FAIL'}},false],[{scope:{result:'PENDING'}},false],
+  [{accounting:{result:'PASS',actual:{cells:['SECRET']}}},false]]){
+  seq=0;prev=archive;comments.length=0;
+  append('J102',patch);
+  const task=build(comments).items.find(t=>t.id==='J102');
+  assert.equal(!!task.proposed_edit,expected);
+  if(expected)assert(task.proposed_edit.includes('入金票'));
+}
+seq=0;prev=archive;comments.length=0;
 const first=append('J085');
 append('J101');
 append('FY27-X-ADD-19',{scope:{result:'NEEDS_REVIEW'}});

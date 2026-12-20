@@ -1,5 +1,5 @@
 'use strict';
-const prompts=require('../../tests/fixtures/practice-prompts-268.json');
+const prompts={...require('../../tests/fixtures/practice-prompts-268.json'),...require('../../tests/fixtures/practice-prompts-270.json')};
 // Release236 Gen198: actual unanswered/wrong/correct form submissions on 300 IDs
 // in Chromium 390px and WebKit 320px. Runner-local, not a real iPhone/Pages gate.
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path'),cp=require('node:child_process');

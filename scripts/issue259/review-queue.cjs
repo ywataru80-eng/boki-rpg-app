@@ -62,6 +62,58 @@ suggest('story','J132','印紙を貼った契約書の控えを受け取る場�
 suggest('story','J135','月次見込みと決算時の確定を区別し、確定後の記帳に場面を合わせる。');
 suggest('independence','J145','本文と資料が同じ取引を示すことを明記する。');
 
+
+// Supplemental, non-exam editorial work, keyed to the pinned catalog. These
+// do not override accounting, scope, the first set of suggestions or a PASS.
+const learning=new Map();
+function coach(ids,action){
+  for(const id of ids.split(' ')){
+    assert(!proposals.has(id) && !learning.has(id));
+    learning.set(id,action);
+  }
+}
+coach('J003 J103','二つの通帳を移動元・移動先の順に示し、振替の前後で預金総額が一致するか確かめる。');
+coach('J004 J054 J104','納品書に販売用であることと支払日を残し、三分法で備品の後払いと区別する理由を示す。');
+coach('J005 J055 J105','納品日と回収日を分け、三分法で代金の請求権と収益をいつ記録するか示す。');
+coach('J006 J056 J106','納品書と引取運賃の領収書を並べ、購入原価の合計と支払方法ごとの内訳を照合する。');
+coach('J007 J107','発送伝票で運賃の負担者を示し、商品代金だけが請求額になる理由を説明する。');
+coach('J008 J058','未払いのまま返品した条件を残し、返品した分だけ請求額から差し引くことを示す。');
+coach('J009 J059','得意先からの返品伝票を元の請求書に対応させ、未回収額だけを減らす前提を示す。');
+coach('J010 J060 J110','科目名を伏せ、掛けで販売済みの商品への振込みと記す。販売時と入金時を並べて二重計上を防ぐ。');
+coach('J011 J061 J111','購入済みの商品代金を支払う取引と記し、受入れ時と振込時の伝票を対比する。');
+coach('J012 J062','発生記録の通知と出金通知を区別し、振替前後で支払義務の総額が変わらないことを示す。');
+coach('J013 J063','発生記録の日と入金日を区別し、回収する権利の総額を振替前後で比較する。');
+coach('J015 J065','注文控えと未記入の受入簿を並べ、支払済みでも商品を受け取っていないことを示す。');
+coach('J017 J067','実査時点は原因を調査中とし、決算で残った差額を処理する場面と分ける。');
+coach('J018 J068','判明額を不足額から引いた未解決残高と、現金を再び減らさない理由を示す。');
+coach('J021 J071','備品を自社で使うことと翌月払いの条件を示し、転売用の商品の購入と対比する。');
+coach('J022','間接法の備品台帳から帳簿価額を求め、入金額との差額がどちら側に出るか示す。');
+coach('J024 J074','出張前の支給額が、領収書の合計と本人からの返金に分かれることを示す。');
+coach('J025 J075','本人負担の額と回収予定を明示し、出張の前渡しとの違いを説明する。');
+coach('J026 J076','通帳の入金と返済義務を対応させ、借入れで利益が増えない理由を示す。');
+coach('J027 J077','当期分の利息が未計上かを確認し、返済元本と利息の合計を通帳の出金額と照合する。');
+coach('J029','給与の控除時と納付時を並べ、預かった税を会社の費用に含めない根拠を示す。');
+coach('J031 J081','納税通知書で会社負担の税目と未計上の条件を示し、従業員の税の納付と区別する。');
+coach('J032 J082','購入した印紙をすぐに使用したことを領収書と契約書で確認し、未使用分と区別する。');
+coach('J034 J084','入金明細が利息だけであることを示し、元本残高が変わらない理由を説明する。');
+coach('J035','勘定名を伏せ、前期末の未使用額と購入時の処理を手掛かりにして費用から除く理由を示す。');
+coach('J036 J086','商品券の発行者と販売した店を区別し、他店発行券による回収の権利を示す。');
+coach('J037 J087','契約書で敷金の返還条件を示し、返還されない支出との違いを説明する。');
+coach('J038 J088','正しい記帳と誤記を上下に並べ、共通の出金記録を消して科目だけを訂正する。');
+coach('J039 J089','証憑額から記帳済みの額を差し引き、元の仕訳と同じ向きで差額だけを追加する。');
+coach('J041 J091','支払日と決算日を線で結び、翌期分だけを当期の保険料から除く過程を示す。');
+coach('J042 J092','決算日までに発生した利息を支払予定表から拾い、支払前の費用と負債を示す。');
+coach('J044 J094','決算までに生じた利息と入金日を分け、当期に増える資産と収益を示す。');
+coach('J047 J097','使用開始日と残存価額を確認し、年額の計算と間接法で記録する相手科目を結ぶ。');
+coach('J048 J098','期首分の振替と期末分の振替を分け、差額だけの記入では消える金額を示す。');
+coach('J049 J099','税抜方式の仮受額と仮払額を並べ、双方の消込みと未払額の計算を別に示す。');
+coach('J051','配当決議と支払日を分け、追加積立が不要な条件と決議時の支払義務を示す。');
+coach('J052 J102','レジ締めの控えと入金票を対応させ、現金と預金の合計が変わらないことを示す。');
+coach('J064','請求総額、差引手数料、後日の入金予定額を別々に示し、販売日の費用を確認する。');
+coach('J066','受注控えの引渡し欄が未記入であることと、代金を受け取った側の義務を結ぶ。');
+coach('J078','給与の総額から二つの控除を引き、差引支給額を振込通知と照合する。');
+coach('J093','家賃の受取日と対象期間を分け、次期に対応する分だけを繰り延べる。');
+
 function build(comments){
   assert(Array.isArray(comments));
   assert(hash(initial)==='95eb67029acf8ba2a3fc4dc1967be152b2d28d25f81ef5c367b61e3d02d8c7ae','initial evidence');
@@ -80,9 +132,11 @@ function build(comments){
       category || (/^J00[3-9]$|^J010$/.test(id)?'display':usage==='exam-only'?'exam':'editorial');
     const [priority,next_action]=routes[reason];
     byReason[reason]=(byReason[reason]||0)+1;
+    const additional=usage==='learning' && !table && ['display','editorial'].includes(reason)
+      ? learning.get(id) : null;
     const evidenceSha256=hash(e);
     items.push({task_id:'259:FY2027:review:'+id+':'+evidenceSha256,id,usage,sourceSeq,subjectSha256,
-      evidenceSha256,priority,reason,next_action,proposed_edit:reason===category?proposal:null});
+      evidenceSha256,priority,reason,next_action,proposed_edit:reason===category?proposal:additional||null});
   }
   for(const e of initial)add(e,0);
   for(let i=0;i<comments.length;i++){

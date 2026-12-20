@@ -261,6 +261,18 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
     if(continuation) assert(result.seq===state.seq && result.task_id===continuation.next &&
       result.stage==='A','wrong next task');
     if(!continuation && state.owner===proof.run) return {status:'ALREADY_SAVED',seq:result.seq};
+    // The first run to finish a question serves this clock hour. Only
+    // compare the authenticated tip after replay, even across releases.
+    // A continuation inside that run retains the normal 3/5 limit. An
+    // interrupted question still follows the reconciliation path above.
+    if(!continuation && result.body) {
+      const receipt=view.comments.find(c=>c.id===tip()).created_at;
+      assert.equal(state.last_progress_at,receipt,'D timestamp changed');
+      const time=Date.parse(receipt);
+      assert(Number.isFinite(time),'invalid D timestamp');
+      if(Math.floor(time/3600000)===Math.floor(now()/3600000))
+        return {...preview(),reason:'hour already served'};
+    }
   }
   if(!result.body) return preview();
   if(result.seq>=166) {
