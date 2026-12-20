@@ -34,13 +34,24 @@ async function inspect(page){
   return page.evaluate(()=>{
     const panel=document.querySelector('#rpg-areas');
     const cards=[...(panel?.querySelectorAll('.rpg-area-card')||[])];
-    const target=cards.find(card=>card.textContent.includes('資本金・追加出資'));
+    // Locate the canonical area independently of the learner-facing label.
+    const areas=window.App.controller.rpgAreas();
+    const matches=areas.filter(area=>area.ids.includes('J001'));
+    const area=matches.length===1?matches[0]:null;
+    const target=area&&cards[areas.indexOf(area)];
     return {
       text:panel?.textContent||'',
       cardCount:cards.length,
       panelOverflow:panel ? panel.scrollWidth>panel.clientWidth+1 : true,
       targetOverflow:target ? target.scrollWidth>target.clientWidth+1 : true,
       pageOverflow:document.documentElement.scrollWidth>window.innerWidth+1,
+      category:area?.category,
+      priorityId:area?.priorityId,
+      dueCount:area?.dueCount,
+      ids:area?.ids,
+      title:target?.querySelector('.rpg-area-card-header strong')?.textContent,
+      meter:target?.querySelector('progress')?.getAttribute('aria-label'),
+      mission:target?.querySelector('[data-action="start-rpg-mission"]')?.dataset.questionId,
       targetText:target?.textContent||'',
       targetReviewCtas:target?.querySelectorAll('[data-action="mode"][data-mode="review"]').length||0,
       targetMissionCtas:target?.querySelectorAll('[data-action="start-rpg-mission"]').length||0
@@ -71,14 +82,18 @@ async function run(){
               if(!report.text.includes('攻略エリア'))report.violations.push('MISSING_AREA_HEADING');
               if(report.cardCount<1)report.violations.push('MISSING_AREA_CARDS');
               if(!report.text.includes('未着手'))report.violations.push('MISSING_UNSEEN_AREA_STATE');
-              if(!report.targetText.includes('資本金・追加出資')||!report.targetText.includes('要再戦'))report.violations.push('MISSING_WEAK_AREA_STATE');
+              if(report.category!=='資本金・追加出資'||report.ids?.length!==1||report.ids[0]!=='J001'||
+                report.dueCount!==(scenario==='due'?1:0)||report.priorityId!==(scenario==='due'?null:'J001'))report.violations.push('WRONG_AREA_IDENTITY');
+              if(report.title!=='株主からの払込み'||report.meter!=='株主からの払込みの定着進捗'||
+                report.targetText.includes('資本金'))report.violations.push('AREA_LABEL_OR_DISCLOSURE');
+              if(!report.targetText.includes('要再戦'))report.violations.push('MISSING_WEAK_AREA_STATE');
               if(!report.targetText.includes('定着 0 /'))report.violations.push('MISSING_TRANSPARENT_PROGRESS');
               if(!report.targetText.includes('対応スキル：仕訳 80%'))report.violations.push('MISSING_SKILL_LINK');
               if(report.panelOverflow||report.targetOverflow||report.pageOverflow)report.violations.push('HORIZONTAL_OVERFLOW');
               if(scenario==='due'){
                 if(report.targetReviewCtas!==1||report.targetMissionCtas!==0)report.violations.push('DUE_AREA_ROUTING');
               }else{
-                if(report.targetMissionCtas!==1||report.targetReviewCtas!==0)report.violations.push('WEAK_AREA_ROUTING');
+                if(report.mission!=='J001'||report.targetMissionCtas!==1||report.targetReviewCtas!==0)report.violations.push('WEAK_AREA_ROUTING');
               }
               if(pageErrors.length)report.violations.push('PAGE_SCRIPT_ERROR');
               evidence.reports.push(report);

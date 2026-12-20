@@ -7,6 +7,7 @@ const expected=Object.freeze({
   ".github/visual/run-issue256-all300.js": "95c3c3044e9133ff83297dba691095c07d306204852b444e53b543877dceb89f",
   ".github/visual/run-issue256-story166.js": "41ac43fa33bb7f24f75c2b7e633c42fa9388fa97de7a85218eea68b156e9330d",
   ".github/visual/run-issue256-story36.js": "3fab73b0eb1f0e03531583d9551e7675c0369811fe5b6f4b03324b94a7574b8e",
+  ".github/visual/run-rpg-area-progression.js": "13fffe55a3e661d47bf7de0c5179d882f9ef1c2d9a1d542ab1f8b3cd9b5b1641",
   ".github/workflows/question-quality-ledger-audit.yml": "17e0134cc9dcb1ce2c66963f58b4be70331bbd3a26e2c201456aa730116beacf",
   "form-a.html": "2bf9dbeb08f6234cc2f13c779d4039c316ba9d5d8bc63aa4222d730cf81ff8cf",
   "index.html": "6d52ae7520d7fc02dd30687208a488a82b8b95f6c9885abf3da349f40714d5c7",
