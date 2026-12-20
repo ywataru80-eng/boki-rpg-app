@@ -1,4 +1,5 @@
 'use strict';
+const prompts=require('../../tests/fixtures/practice-prompts-268.json');
 // Gen200: the entire 12-chapter, 166-question Story route is submitted in its
 // actual prescribed order in one browser session per engine, including a
 // controlled wrong-answer branch at the beginning of each chapter.
@@ -46,14 +47,14 @@ async function test(){
      assert.equal(chapters.flatMap(ch=>ch.ids).length,166,'route must have exactly 166 actual questions');
      assert.equal(new Set(chapters.flatMap(ch=>ch.ids)).size,166,'no repeated Story question IDs');
      for(const chapter of chapters){
-      const record=await page.evaluate(({chapterName,chapterIds})=>{
+      const record=await page.evaluate(({chapterName,chapterIds,prompts})=>{
        const ctl=window.App.controller;
        const events=[],error=message=>{throw Error('Chapter '+chapterName+': '+message)};
        for(const [offset,id] of chapterIds.entries()){
         const q=ctl.questions[id];if(!q)error('missing data '+id);
         ctl.model.state.mode='story';
         ctl.start(id,{fresh:true});
-        if(document.getElementById('q-text')?.textContent!==q.question)error(id+' question not rendered');
+        if(document.getElementById('q-text')?.textContent!==(prompts[q.id] ?? q.question))error(id+' question not rendered');
         const result=document.getElementById('narrative-result');
         if(result&&!result.hidden)error(id+' showed earned Story before verified answer');
         if(offset===0){
@@ -85,7 +86,7 @@ async function test(){
        }
        return {chapter:chapterName,events,cumulativeCorrect:ctl.model.state.correctIds.length,
          totalAttempts:ctl.model.state.attempts.length};
-      },{chapterName:chapter.name,chapterIds:chapter.ids});
+      },{chapterName:chapter.name,chapterIds:chapter.ids,prompts});
       if(javascriptErrors.length)throw Error('JS exception '+javascriptErrors.join('\n'));
       assert.equal(record.events.length,chapter.ids.length,'all chapter forms must be successfully submitted');
       evidence.rows.push({engine,width,...record});persist();
