@@ -63,7 +63,195 @@
     recorded: '帳簿の記録', section: '区分', transaction: '取引内容', unitPrice: '単価', value: '内容',
     creditAccount: '貸方科目', creditAmount: '貸方金額'
   };
+  // Presentation for the current, non-exam catalog only. Keep answers, evidence,
+  // category-based review selection and saved progress on the original objects.
+  const practice = new Map();
+  function teach(ids, title, scene, locate, change, calculation, reason, edit = text => text) {
+    for (const id of ids.split(' ')) {
+      practice.set(id, { title, scene, locate, change, calculation, reason, edit });
+    }
+  }
+  const append = note => text => text + note;
+  teach('J003 J053 J103', '決済口座の開設',
+    '銀行から新しい口座の開設通知が届いた。水野先輩への報告に向けて、振替の前後で二つの通帳を見比べよう。',
+    '振替元の口座名と、新しい口座で使える決済方法を探そう。',
+    '一方の預金が増え、もう一方が減る。会社全体の預金は増えただろうか。',
+    '振替額を左右に一度ずつ。増える資産を借方に、減る資産を貸方に置こう。',
+    '小切手を振り出せる決済用の口座は当座預金。普通預金から同額を移したので、収益も費用も生じない。',
+    text => text.replace(/当座預金口座/u, '小切手を振り出せる口座').replace('当座預金を開設', '小切手を振り出せる口座を開設'));
+  teach('J008 J058 J108', '検品後の返品',
+    '検品係から返品伝票が届いた。仕入先の請求書と照合して、次の支払額を確かめよう。',
+    '誰が商品を返したか、代金はすでに支払ったかを確認しよう。',
+    '商品を返すと、仕入先に支払う義務と、購入した商品の金額がともに減る。',
+    '返品伝票の金額だけを元の仕訳と逆の側に記入する。負債が減るのはどちらだろう。',
+    '未決済のため現金は動かない。買掛金を借方で減らし、元の仕入を貸方で取り消す。',
+    append('代金は未払いで、返品額を次回の支払額から差し引く。三分法を用い、返品専用の勘定は使わない。'));
+  teach('J009 J059 J109', '得意先からの返品',
+    '高橋さんが返送品の受領証を持ってきた。販売時の証憑と照合し、請求額を直そう。',
+    '商品が戻った先と、代金をこれから受け取る側を確認しよう。',
+    '販売した金額と、得意先から代金を受け取る権利がともに減る。',
+    '返品分だけ元の掛け販売の仕訳を逆にする。収益の減少と資産の減少を左右に分けよう。',
+    '未回収なので返金はない。売上を借方で取り消し、売掛金を貸方で減らす。',
+    append('代金は未回収で、返品額を次回の請求額から差し引く。三分法を用い、返品専用の勘定は使わない。'));
+  teach('J014 J064 J114', 'カード決済の控え',
+    '店頭からカード決済の控えが届いた。信販会社の入金予定額がレシートの合計より少ない。差額の理由を調べよう。',
+    '販売日と入金日を分け、手数料を計上する時点に印を付けよう。',
+    '販売額の全額が収益になる。後日受け取る権利と、店が負担する費用を分けよう。',
+    '手数料＝販売額×手数料率。入金予定額＝販売額－手数料。二つを足して元の販売額と照合する。',
+    '販売時に支払手数料を費用とし、差引入金額をクレジット売掛金にする。売上は手数料を引く前の全額だ。',
+    append('信販会社からは手数料を差し引いた残額が後日入金される。'));
+  teach('J015 J065 J115', '注文時の支払い',
+    '注文書には支払済みの印があるが、受入簿にはまだ記録がない。今回のお金の動きを追おう。',
+    '商品を注文したのは誰か。支払日と納品日の順を確かめよう。',
+    '手元のお金は減った。後日、商品を受け取る権利はどうなるだろう。',
+    '今回渡した内金だけを使う。増えた権利と減った手元のお金は同額になる。',
+    '引渡し前に代金の一部を払った側では、商品を受け取る権利を前払金として借方に計上する。');
+  teach('J016 J066 J116', '出荷前の入金',
+    '注文票と入金の控えを並べた水野先輩が、空白の出荷欄を指した。「この箱、もうお客さまに渡したっけ？」',
+    '注文を受けた側に立って、内金の受取りと商品の引渡しの順を確かめよう。',
+    '手元のお金は増えた。代金を先に受け取った店には、どんな約束が残っているだろう。',
+    '受け取った内金だけを左右に一度ずつ。資産の増加と義務の増加を反対側に置こう。',
+    'まだ商品を渡していないため、売上の計上は引渡し時まで待つ。増えた現金は借方、商品を渡す義務は前受金として貸方に記録する。');
+  teach('J022 J072 J122', '備品台帳の照合',
+    '古い備品の引渡しが終わった。備品台帳と銀行の入金通知を見比べて、帳簿から何を消すか考えよう。',
+    '取得原価、売却日までの累計額、口座への入金額の三つを拾おう。',
+    '備品の原価と、それまで積み上げた償却分を両方取り消す。入金で増える資産も忘れずに。',
+    '帳簿価額＝取得原価－累計額。売却額と帳簿価額のどちらが大きいかで差額の扱いを決めよう。',
+    '間接法では備品の取得原価を貸方、減価償却累計額を借方で消す。帳簿価額に対して入金が足りない分は固定資産売却損になる。',
+    append('累計額には売却日までの償却額が含まれている。'));
+  teach('J023 J073 J123', '出張前の精算準備',
+    '高橋さんに旅費を手渡した。出張の予定は決まっているが、領収書がそろうのは帰社後だ。',
+    '出発前に渡した概算額と、帰社後に確定する実費の違いを確認しよう。',
+    '手元のお金が減る一方、会社には領収書か残金を受け取って精算する権利が生じる。',
+    '渡した概算額の全額を左右に記入する。実費との差額を計算するのは帰社後だ。',
+    '出張目的は決まっていても実費は未確定。現金を貸方に記録し、精算を待つ全額を借方の仮払金とする。');
+  teach('J025 J075 J125', '保険料の負担者',
+    '保険料の領収書と社員別の負担表が届いた。誰のお金を会社が先に出したのかを調べよう。',
+    '最終的に保険料を負担する人と、今日支払った人を分けよう。',
+    '手元のお金は減った。後日、本人から回収する権利はどう変わるだろう。',
+    '本人負担分の全額が回収対象だ。増えた資産と減った資産を同額で記入しよう。',
+    '本人から回収する額は借方の立替金。会社の福利厚生費にすると、回収できる資産と利益が支払額だけ過少になる。');
+  teach('J028 J078', '給与振込の完了通知',
+    '銀行から振込完了の連絡が来た。振込一覧の合計と給与台帳の総額の違いを、水野先輩に報告しよう。',
+    '総額、天引きした二つの金額、実際の振込額を分けよう。',
+    '会社の費用は総額で増える。預かった分はあとで納める義務になり、手取り分だけ口座から出ていく。',
+    '手取り額＝給与総額－所得税－社会保険料。控除した二つの額を戻せば総額になる。',
+    '給料の借方は総額。貸方は二つの預り金と普通預金の減少額に分ける。',
+    text => text.replace('所得税預り金', '所得税').replace('社会保険料預り金', '従業員負担の社会保険料'));
+  teach('J029 J079', '税務署への納付',
+    '税務署への納付書と天引きの記録が届いた。納付書と同じ対象月の記録だけを照合しよう。',
+    '先に預かった税金を納める日だ。今回の納付額を本文から拾おう。',
+    '納める義務が減り、振込元の残高も減る。新しい会社の負担は生じるだろうか。',
+    '今回の納付額を左右に一度ずつ。負債が減る側と資産が減る側を照合しよう。',
+    '天引きした時点で生じた所得税預り金を借方で減らし、支払いに使った普通預金は貸方で減らす。',
+    append('他の給与事例とは独立した取引として扱う。'));
+  teach('J030 J080', '納付書と給与明細',
+    '給与明細の天引き額より納付書の金額が大きい。水野先輩が二つの書類を並べた。「差額を負担するのは誰だろう？」',
+    '納付額を従業員分と会社分に分け、どちらがすでに記帳されているかを確認しよう。',
+    '天引きした分は納める義務が減る。今回初めて計上する会社負担分は費用が増える。',
+    '口座から出る額＝従業員分＋会社分。二つの内訳を同じ側に並べ、合計を反対側に置こう。',
+    '借方は社会保険料預り金の減少と法定福利費の増加。貸方の普通預金は両方を合わせた納付額になる。',
+    append('従業員分は給与から天引きして記帳済みで、会社負担分は納付時に初めて計上する。'));
+  teach('J033 J083', '契約書と送金記録',
+    '請求書の束に契約書が一枚混じっていた。水野先輩に報告するため、送金日と相手先を照合しよう。',
+    '送金の目的が商品の購入か、あとで返済を受ける契約かを確かめよう。',
+    '口座の残高は減る。その代わりに取引先に対してどんな権利が増えるだろう。',
+    '今回送った元本を左右に一度ずつ。利息を含める条件があるかも確認しよう。',
+    'お金を貸したことで生じる回収権は貸付金。商品の掛け販売で生じる売掛金と区別する。');
+  teach('J035', '未使用の収入印紙',
+    '金庫に残っていた収入印紙を数え、決算日の記録を再現しよう。',
+    '買った日に何として記帳したか、決算日にいくら残っていたかを探そう。',
+    'まだ使える分は翌期へ持ち越す。使っていない分まで当期の費用に含めてよいだろうか。',
+    '未使用額だけを費用から外して資産へ移す。資産が増える側と費用が減る側を確認しよう。',
+    '未使用分は借方の貯蔵品に振り替える。購入時に計上した租税公課を同額だけ貸方で減らす。',
+    text => text.replace('未使用分を「貯蔵品」へ振り替える仕訳を確認しなさい。', '前期末の決算整理で、未使用分を翌期へ繰り越す仕訳をしなさい。'));
+  teach('J040 J090', '受領印と帳簿の空欄',
+    '発送控えには得意先の受領印がある。決算日の帳簿に該当する記録があるか確かめよう。',
+    '先方の受領日と決算日の順を見よう。入金日は売った日と同じだろうか。',
+    '引渡しは完了した。販売による収益と、代金を後日受け取る権利が増える。',
+    '未記帳の販売額を左右に一度ずつ記入する。記帳済みの取引を取り消す必要はない。',
+    '決算日前に引渡しが済んでいるため、その期の売上を貸方に、まだ受け取っていない代金を売掛金として借方に記録する。',
+    text => text.startsWith('前期末') ? '前期の帳簿を締める直前に戻って考える。' + text : text);
+  teach('J043', '家賃の対象期間',
+    '家賃の入金日を確認した。契約書の対象期間を決算日で区切り、どこまでが今期の分か調べよう。',
+    '受取時の記帳額と、そのうち翌期に属する額を探そう。',
+    '翌期に貸す分だけ当期の収益を減らす。貸す義務はまだ残っている。',
+    '当期分＝受取総額－翌期分。仕訳で動かすのは、総額から除いた翌期分だけだ。',
+    '受取家賃を借方で減らし、前受家賃を貸方に記録する。入金自体は済んでおり、預金は動かない。');
+  teach('J045 J095', '決算日の見積り',
+    '経理責任者が二つの欄を示した。「必要な総額と、今回新たに備える分を分けて報告してほしい」',
+    '決算日の債権残高、見積率、すでにある貸方残高を探そう。',
+    '必要な総額に届かない分だけ備えを増やす。同時に今期の費用が発生する。',
+    '必要な総額＝債権残高×見積率。今回の追加額＝必要な総額－整理前の貸方残高。',
+    '差額補充法では、不足額を借方の貸倒引当金繰入と貸方の貸倒引当金に計上する。整理前残高を二重に積み増さない。');
+  teach('J046 J096', '回収不能の通知',
+    '別の得意先から回収不能の連絡が届いた。前の設例の残高は引き継がず、今回の通知を読もう。',
+    '代金が発生した期と、すでにある備えが十分かどうかに注目しよう。',
+    '回収する権利がなくなる。同時に、前期までに用意した備えを取り崩す。',
+    '回収不能額の全額を既存の備えでまかなえる。追加の損失が必要かを考えよう。',
+    '前期発生の債権で備えは十分。貸倒引当金を借方で取り崩し、売掛金を貸方で減らす。',
+    text => '他の設問と独立した事例である。' + text);
+  teach('J050 J100', '決算振替の最後の一行',
+    '収益と費用の振替が終わった。経理責任者が残高表を指した。「この利益を純資産に反映させよう」',
+    '収益と費用を集めた後に、残高が左右どちらにあるかを確かめよう。',
+    '貸方に残った利益を振り替え、集計に使った勘定の残高をゼロにする。',
+    '残高と同じ額を反対側に書いて勘定を閉じる。もう一方では純資産を増やそう。',
+    '損益の貸方残高が当期純利益。損益を借方で閉じて、繰越利益剰余金を貸方で増やす。',
+    text => text.replace('決算振替後、', '収益と費用を振り替えた直後、').replace('当期純利益を繰越利益剰余金へ振り替える。', '株式会社の当期純利益を、翌期へ繰り越す利益の勘定へ振り替えなさい。'));
+  teach('J057', '発送伝票の請求先',
+    '発送伝票を受け取った。「この運賃、先方に請求できる契約だったかな？」と水野先輩が尋ねた。',
+    '商品の代金と発送運賃を分け、運賃の負担者と支払方法を探そう。',
+    '商品の代金は後日受け取る。運賃は店の費用になり、手元のお金が減る。',
+    '商品の代金を一組、運賃をもう一組で記録しよう。左右の合計は商品代金と運賃の合計になる。',
+    '掛けの販売額は売掛金と売上に記録する。当店負担の送料は発送費と現金に記録し、得意先への請求に加えない。');
+  teach('J085', '名前のない振込',
+    '銀行から入金通知が届いた。水野先輩は各部署に照会中だ。「判明するまで、今日の記帳はどうしよう？」',
+    '通帳で分かる入金額と、まだ分からない相手や理由を分けよう。',
+    '口座残高は増える。返金の可能性がある間、自社の収益と決めてよいだろうか。',
+    '通帳の入金額を左右に一度ずつ。入金した資産と、一時的に負う義務の増加を記録する。',
+    '普通預金の増加は確実なので借方に記録する。相手も目的も分からない間は貸方に仮受金を置き、判明時に正しい勘定へ振り替える。',
+    () => '普通預金に30,000円が入金された。入金元も目的もまだ確認できていない。入金時の仕訳をしなさい。');
+  teach('L029', '倉庫の払出記録',
+    '倉庫から10月の出庫票が届いた。先月からの在庫と今月の入荷分を単価ごとに分け、月末の記録を締めよう。',
+    '10月1日の前月繰越と9日の仕入を、数量と単価の組で読もう。',
+    '20日の払出数量を月初の数量と比べよう。9日に仕入れた分まで使う必要があるだろうか。',
+    '払出額＝払出数量×古い在庫の単価。月末は単価ごとに残数×単価を計算し、合計しよう。',
+    '月初の69個だけで25個を払い出せる。払出額は25×1,200＝30,000円。残高は44×1,200＋20×1,500＝82,800円。両方を足すと払出前の112,800円に戻る。');
+
+  function lessonFor(question, mode) {
+    const catalog = root.CurriculumRegistry?.active?.('FY2026');
+    if (!question || !catalog || catalog.questions[question.id] !== question ||
+        !['story', 'training', 'review', 'desk'].includes(mode) || catalog.examPool.includes(question.id)) return null;
+    return practice.get(question.id) || null;
+  }
+
+  function practiceReview(q, answer, guide, score) {
+    if (q.id === 'L029') {
+      const cell = id => score.details?.find(item => item.cellId === id);
+      if (cell('r3_amount')?.actual === 36000)
+        return '新しい在庫を先に使うと20×1,500＋5×1,200＝36,000円になる。10月1日の行から古い順にたどり直そう。';
+      if (!cell('r3_unitPrice')?.correct) return '10月1日の数量で25個をまかなえるか確認して、払出単価を選び直そう。';
+      if (!cell('r3_amount')?.correct) return '払出数量と、選んだ単価を掛け直そう。仕入額は今回の払出額を求める根拠にはならない。';
+      return '繰越分の残数と今月の仕入分を分けて計算し、最後に月初金額＋仕入額－払出額と照合しよう。';
+    }
+    const sides = ['debit', 'credit'];
+    const actual = sides.flatMap(side => answer?.[side] || []);
+    if (actual.some(row => ['仕入返品','売上返品'].includes(row.account)) && /^J(?:00|05|10)[89]$/.test(q.id))
+      return '返品専用の勘定は使わない条件だ。元の取引で記録した勘定を、返品分だけ逆側に書こう。';
+    if (sides.some((side, i) => (answer?.[side] || []).some(row => q.answer[sides[1-i]].some(line => line.account === row.account))))
+      return '同じ科目が正答と反対側にある。' + guide.change;
+    if (sides.some(side => (answer?.[side]?.length || 0) < q.answer[side].length))
+      return '必要な行がそろっているか見直そう。' + guide.locate;
+    if (sides.some(side => (answer?.[side] || []).some(row => !q.answer[side].some(line => line.account === row.account))))
+      return '科目を選ぶ手掛かりに戻ろう。' + guide.locate;
+    return '左右の合計が合っていても、取引額とは限らない。' + guide.calculation;
+  }
+
   class AppView {
+    static preview(question, mode = 'story') {
+      const guide = lessonFor(question, mode);
+      return guide ? { category:guide.title, question:guide.edit(question.question) } : question;
+    }
     constructor(document) { this.document = document; this.calculatorFirstInput = AppView.prefersCalculatorFirst(root); }
     static prefersCalculatorFirst(environment) {
       return environment.matchMedia?.('(hover: none) and (pointer: coarse)').matches === true;
@@ -146,6 +334,8 @@
     renderQuestion(question, draft, mode = 'story') {
       this.fullDraftQuestion = null;
       this.questionMode = mode;
+      const guide = lessonFor(question, mode);
+      this.practiceHint = guide;
       const hintSupport = this.byId('protected-learning'); if (hintSupport) hintSupport.hidden = mode === 'exam';
       const answerAccounts = new Set(question.type === 'journal'
         ? [...(question.answer?.debit || []), ...(question.answer?.credit || [])].map(item => item.account).filter(Boolean)
@@ -154,7 +344,7 @@
       const categoryParts = String(question.category).split('・');
       const visibleParts = categoryParts.filter(part => !answerAccounts.has(part.trim()));
       const accountCategorySpoiler = visibleParts.length !== categoryParts.length;
-      const visibleCategory = !accountCategorySpoiler
+      const visibleCategory = guide ? guide.title : !accountCategorySpoiler
         ? question.category
         : visibleParts.join('・').trim() || '仕訳問題';
       this.byId('q-category').textContent = `第${question.chapter}章｜${visibleCategory}`;
@@ -181,11 +371,12 @@
             visibleStory = visibleStory.split('。').filter(sentence => !sentence.includes(question.category)).join('。');
           }
         }
+        if (guide) visibleStory = guide.scene + (question.story?.match(/〔調査 [0-9]+[/][0-9]+〕$/u)?.[0] || '');
         this.byId('q-scene').textContent = question.scene;
         this.byId('q-context').textContent = visibleStory;
         this.byId('q-task').textContent = `今回の仕事：${visibleCategory}`;
       }
-      this.byId('q-text').textContent = question.question;
+      this.byId('q-text').textContent = AppView.preview(question, mode).question;
       this.renderMaterials(question);
       const journalContainer = this.byId('journal-container');
       const tableContainer = this.byId('table-container');
@@ -881,6 +1072,13 @@
         const item = this.document.createElement('li'); item.textContent = message; list.append(item);
       });
       panel.append(heading, lead, list);
+      const guide = lessonFor(question, this.questionMode);
+      if (guide) {
+        const review = this.document.createElement('p');
+        review.className = 'practice-review';
+        review.textContent = practiceReview(question, userAnswer, guide, score);
+        panel.append(review);
+      }
       if (items.length > 3) {
         const rest = this.document.createElement('p'); rest.textContent = `ほか${items.length - 3}件は下の解答比較で確認できます。`; panel.append(rest);
       }
@@ -1120,6 +1318,9 @@
       form?.setAttribute('data-answer-mode', mode);
     }
     resetLearningSurfaces() {
+      this.practiceHint = null;
+      this.practiceCalculation?.remove();
+      this.practiceCalculation = null;
       const protectedPanel = this.byId('protected-learning'); if (protectedPanel) protectedPanel.hidden = false;
       const protectedStatus = this.byId('protected-status'); if (protectedStatus) { protectedStatus.hidden = true; protectedStatus.replaceChildren(); }
       const hintPanel = this.byId('hint-panel'); if (hintPanel) hintPanel.hidden = true;
@@ -1135,7 +1336,23 @@
     hideProtectedResult() { const panel = this.byId('protected-learning'); if (panel) panel.hidden = true; const status = this.byId('protected-status'); if (status) { status.hidden = true; status.replaceChildren(); } }
     renderHint(stage, text) {
       const panel = this.byId('hint-panel'); const heading = this.byId('hint-heading');
-      panel.hidden = false; heading.textContent = `ヒント ${stage}`; this.byId('hint-text').textContent = text;
+      const guide = this.practiceHint;
+      this.practiceCalculation?.remove();
+      this.practiceCalculation = null;
+      panel.hidden = false;
+      heading.textContent = guide ? (stage === 1 ? 'ヒント1　資料の見方' : 'ヒント2　増減の判断') : `ヒント ${stage}`;
+      this.byId('hint-text').textContent = guide ? (stage === 1 ? guide.locate : guide.change) : text;
+      // Optional working within the existing hint-2 support level, never a new attempt.
+      if (guide && stage === 2) {
+        const details = this.document.createElement('details');
+        const summary = this.document.createElement('summary');
+        const formula = this.document.createElement('p');
+        summary.textContent = '計算と記入の手掛かりを見る';
+        formula.textContent = guide.calculation;
+        details.append(summary, formula);
+        panel.append(details);
+        this.practiceCalculation = details;
+      }
       const second = this.document.querySelector('[data-action="hint-2"]'); if (second) second.hidden = stage < 1;
       const first = this.document.querySelector('[data-action="hint-1"]'); if (first) first.hidden = stage >= 1;
       if (second && stage >= 2) second.hidden = true;
@@ -1686,6 +1903,13 @@
         ? '正解です。この問題の処理と答えの根拠を確認しましょう。'
         : 'この問題の処理と答えの根拠を確認しましょう。回答との差だけで、間違えた原因は断定できません。';
       container.append(lead);
+      const guide = lessonFor(question, this.questionMode);
+      if (guide) {
+        const reason = this.document.createElement('p');
+        reason.className = 'practice-reason';
+        reason.textContent = guide.reason;
+        container.append(reason);
+      }
       const supplementary = this.explanationDisclosure('解答の道筋・学習のポイントを確認');
       if (root.ExplanationDesignSystem?.planFor && root.ExplanationDesignSystem?.render) {
         const routeModel = question.explanationModel && root.ExplanationModel?.build

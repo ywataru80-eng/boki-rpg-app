@@ -1,4 +1,5 @@
 'use strict';
+const prompts=require('../../tests/fixtures/practice-prompts-268.json');
 // Gen198: 36 accepted Story anchors through actual form grading/rendering.
 // Two real browser engines; isolated local HTTP, never a physical iPhone or Pages claim.
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path'),cp=require('node:child_process');
@@ -26,7 +27,7 @@ async function main(){
       assert.equal(length,36,'accepted AnchorScenes must remain 36');
       for(let i=offset;i<Math.min(offset+8,36);i++){
        current='anchor-'+(i+1);
-       const row=await page.evaluate(index=>{
+       const row=await page.evaluate(({index,prompts})=>{
         const controller=App.controller,scene=window.AnchorScenes[index],q=controller.questions[scene.referenceQuestionId];
         if(!q?.answer)throw Error(scene.sceneId+': source question missing');
         controller.model.state.mode='story';
@@ -36,7 +37,7 @@ async function main(){
         controller.start(q.id,{fresh:true});
         const region=document.getElementById('narrative-result');
         const questionText=document.getElementById('q-text')?.textContent||'';
-        if(questionText!==q.question||!region?.hidden)throw Error(scene.sceneId+': before/blank state failure');
+        if(questionText!==(prompts[q.id] ?? q.question)||!region?.hidden)throw Error(scene.sceneId+': before/blank state failure');
         const wrong=structuredClone(q.answer);
         if(q.type==='journal')wrong.debit[0].amount=Number(wrong.debit[0].amount)+1;
         else {const first=Object.entries(wrong.cells).find(([,v])=>typeof v==='number');if(first)wrong.cells[first[0]]=first[1]+1;else {const key=q.table.inputCells[0];wrong.cells[key]=wrong.cells[key]==='借方'?'貸方':'借方';}}
@@ -53,7 +54,7 @@ async function main(){
         if(!success)throw Error(scene.sceneId+': actual correct attempt failed to resolve '+expected.sceneId);
         if(document.documentElement.scrollWidth>innerWidth+1)throw Error(scene.sceneId+': page overflow');
         return{sourceScene:scene.sceneId,renderedScene:region.dataset.sceneId,id:q.id,wrongHidden:true,correctVisible:true};
-       },i);
+       },{index:i,prompts});
        evidence.events.push({browser:browserName,width,...row});save();
        if(pageErrors.length)throw Error(current+': JS error '+pageErrors.join(';'));
       }

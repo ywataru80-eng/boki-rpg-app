@@ -17,6 +17,9 @@
   const futureInitializedKey=futureProgressKey+':initialized-v1';
   const primaryKey=key=>key===progressKey||key===characterKey||key===futureProgressKey;
   const storageSessions = new WeakMap();
+  // Only alter learner-facing previews. Admission, search, assessment and
+  // progress use the unchanged catalog and account categories.
+  const preview = (question, mode) => root.AppView?.preview?.(question, mode) ?? question;
   const reloadCommitted=(status,message)=>{
     if(status){status.classList.remove('storage-error');status.textContent=message+'画面を再読み込みします。';}
     try { if(typeof root.location?.reload!=='function')throw Error('reload unavailable');root.location.reload(); }
@@ -760,8 +763,8 @@
         if (unmet.length) {
           const items = unmet.map(id => ({
             id,
-            label:this.questions[id]?.category || id,
-            detail:this.questions[id]?.question || ''
+            label:preview(this.questions[id])?.category || id,
+            detail:preview(this.questions[id])?.question || ''
           }));
           const legacyNotice = unmet.some(id => this.model.isUnverified?.('correctIds',id))
             ? ' 旧版の正答記録は保持されていますが、一部は確認できないため、その問題の回答で進捗を再確認します。' : '';
@@ -1009,7 +1012,8 @@
       const normalized = this.filters.query.trim().toLocaleLowerCase('ja');
       const matches = ids.filter(id => {
         const question = this.questions[id]; const accounts = this.questionAccounts(question);
-        const searchable = [id, question.category, question.question, question.scene, question.story, ...accounts].filter(Boolean).join(' ').toLocaleLowerCase('ja');
+        const shown = preview(question, this.model.state.mode);
+        const searchable = [id, question.category, question.question, question.scene, question.story, shown.category, shown.question, ...accounts].filter(Boolean).join(' ').toLocaleLowerCase('ja');
         if (normalized && !searchable.includes(normalized)) return false;
         if (this.filters.account && !accounts.includes(this.filters.account)) return false;
         const count = this.model.state.mistakeCounts[id] || 0;
@@ -1092,8 +1096,8 @@
         : '対応スキル：役職マスタリー対象外';
       copy.append(
         make('span', 'rpg-mission-badge', mission.label),
-        make('strong', '', `${mission.question.category || '未分類'}｜${mission.id}`),
-        make('p', 'rpg-mission-question', mission.question.question || ''),
+        make('strong', '', `${preview(mission.question).category || '未分類'}｜${mission.id}`),
+        make('p', 'rpg-mission-question', preview(mission.question).question || ''),
         make('p', 'rpg-mission-reason', reason),
         make('small', 'rpg-mission-mastery', `習熟度：${mission.learningMastery?.state || '未着手'}`),
         make('small', 'rpg-mission-skill', skillText),
@@ -1215,12 +1219,14 @@
       areas.forEach(area => {
         const card = make('article', `rpg-area-card state-${area.state}`);
         const header = make('div', 'rpg-area-card-header');
-        header.append(make('strong', '', area.category), make('span', 'rpg-area-state', area.state));
+        const target = this.questions[area.priorityId || area.ids?.[0]];
+        const areaTitle = preview(target)?.category || area.category;
+        header.append(make('strong', '', areaTitle), make('span', 'rpg-area-state', area.state));
         const progress = make('div', 'rpg-area-progress');
         const meter = make('progress', '', '');
         meter.max = area.total || 1;
         meter.value = area.settledCount;
-        meter.setAttribute?.('aria-label', `${area.category}の定着進捗`);
+        meter.setAttribute?.('aria-label', `${areaTitle}の定着進捗`);
         progress.append(
           meter,
           make('span', '', `定着 ${area.settledCount} / ${area.total}（${area.percent}%）`)
@@ -1320,7 +1326,7 @@
         copy.append(
           make('span', 'study-recommendation-badge', '復習期限'),
           make('strong', '', `復習する問題が${dueIds.length}問あります。`),
-          make('p', 'study-recommendation-reason', first ? `${first.category || '学習済み問題'}から取り組みます。復習期限前の問題は含まれません。` : '復習期限に達した問題から取り組みます。')
+          make('p', 'study-recommendation-reason', first ? `${preview(first, 'review').category || '学習済み問題'}から取り組みます。復習期限前の問題は含まれません。` : '復習期限に達した問題から取り組みます。')
         );
         const button = make('button', '', '復習モードへ');
         button.type = 'button';
@@ -1351,8 +1357,8 @@
         const copy = make('div', 'study-recommendation-copy');
         copy.append(
           make('span', 'study-recommendation-badge', index === 0 ? 'いま優先' : '次におすすめ'),
-          make('strong', '', `${question.category || '未分類'}｜${id}`),
-          make('p', 'study-recommendation-question', question.question || ''),
+          make('strong', '', `${preview(question).category || '未分類'}｜${id}`),
+          make('p', 'study-recommendation-question', preview(question).question || ''),
           make('p', 'study-recommendation-reason', priority.reasons.join('・')),
           make('small', 'study-recommendation-mastery', `習熟度：${priority.mastery?.state || '未着手'}`)
         );
@@ -1369,7 +1375,7 @@
     }
     visibleIdsForMode(ids, mode) { return mode === 'exam' ? [...ids] : this.filteredIds(ids.filter(id => !Controller.prototype.isAnnualExamOnly.call(this,id))); }
     renderModes() {
-      const render = (id, ids, mode) => { const filtered = this.visibleIdsForMode(ids, mode); const list = this.document.getElementById(id); list.replaceChildren(...filtered.map(qid => { const button = this.document.createElement('button'); button.type = 'button'; button.dataset.action = 'start'; button.dataset.questionId = qid; if (mode !== 'exam') button.dataset.startFresh = 'true'; const mistakes = this.model.state.mistakeCounts[qid] || 0; const hasDraft = Boolean(this.model.state.drafts?.[qid]); button.textContent = `${qid}｜${this.questions[qid].category}${mistakes ? `｜誤答 ${mistakes}回${this.model.isUnverified?.('mistakeCounts',qid) ? '（旧記録・未検証）' : ''}` : ''}${mode !== 'exam' && hasDraft ? '｜保存入力あり・最初から' : ''}`; return button; })); return filtered.length; };
+      const render = (id, ids, mode) => { const filtered = this.visibleIdsForMode(ids, mode); const list = this.document.getElementById(id); list.replaceChildren(...filtered.map(qid => { const button = this.document.createElement('button'); button.type = 'button'; button.dataset.action = 'start'; button.dataset.questionId = qid; if (mode !== 'exam') button.dataset.startFresh = 'true'; const mistakes = this.model.state.mistakeCounts[qid] || 0; const hasDraft = Boolean(this.model.state.drafts?.[qid]); button.textContent = `${qid}｜${preview(this.questions[qid], mode).category}${mistakes ? `｜誤答 ${mistakes}回${this.model.isUnverified?.('mistakeCounts',qid) ? '（旧記録・未検証）' : ''}` : ''}${mode !== 'exam' && hasDraft ? '｜保存入力あり・最初から' : ''}`; return button; })); return filtered.length; };
       const storyIds = this.storyIds();
       const trainingIds = this.learningIds().filter(id => this.questions[id].type !== 'journal');
       const reviewIds = this.reviewIds();
@@ -1397,7 +1403,7 @@
       const nextId = (currentStoryId && !this.model.state.answeredIds.includes(currentStoryId) ? currentStoryId : null) || storyIds.find(id => !this.model.state.answeredIds.includes(id)) || currentStoryId || storyIds[0];
       const next = this.questions[nextId]; const chapterIds = storyIds.filter(id => this.questions[id].chapter === next.chapter);
       this.document.getElementById('resume-scene').textContent = `第${next.chapter}章｜${next.scene}`;
-      this.document.getElementById('resume-task').textContent = `次の仕事「${next.question}」`;
+      this.document.getElementById('resume-task').textContent = `次の仕事「${preview(next).question}」`;
       this.document.getElementById('resume-progress').textContent = `Chapter進捗 ${chapterIds.filter(id => this.model.state.answeredIds.includes(id)).length} / ${chapterIds.length}｜役職 ${this.rpg.role}`;
       this.document.getElementById('resume-button').dataset.questionId = nextId;
       Controller.prototype.renderStoryWorkOutcomes.call(this, storyIds, next.chapter);
@@ -1467,7 +1473,7 @@
       const modeLabel = { story:'ストーリー', training:'トレーニング', review:'復習', exam:'模試' }[mode] || '学習';
       const lastLearningAt = Number(this.model.state.lastLearningAt || 0);
       const lastLabel = lastLearningAt > 0 ? ` 最終学習：${new Date(lastLearningAt).toLocaleString('ja-JP')}` : '';
-      return this.view.showNotice(`前回の${modeLabel}は「${question.category}｜${question.question}」まで進みました。${lastLabel} 続きから開始しますか？`, {
+      return this.view.showNotice(`前回の${modeLabel}は「${preview(question, this.model.state.mode).category}｜${preview(question, this.model.state.mode).question}」まで進みました。${lastLabel} 続きから開始しますか？`, {
         title:'前回の続き',
         cancelLabel:'一覧を見る',
         confirmLabel:'続きから',

@@ -1,4 +1,5 @@
 'use strict';
+const prompts=require('../../tests/fixtures/practice-prompts-268.json');
 // Release236 Gen198: actual unanswered/wrong/correct form submissions on 300 IDs
 // in Chromium 390px and WebKit 320px. Runner-local, not a real iPhone/Pages gate.
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path'),cp=require('node:child_process');
@@ -34,12 +35,12 @@ async function main(){
       else assert.deepEqual(ids,expectedIds,'browser sessions must agree on the same 300 IDs');
       for(const id of ids.slice(offset,offset+15)){
        currentId=id;
-       const result=await page.evaluate(id=>{
+       const result=await page.evaluate(({id,prompts})=>{
         const c=App.controller,q=c.questions[id];if(!q?.answer)throw Error(id+': missing question/answer');
         c.model.state.mode='training';
         const before=c.model.state.attempts.length;
         c.start(id,{fresh:true});
-        if(document.getElementById('q-text')?.textContent!==q.question||c.model.state.attempts.length!==before)
+        if(document.getElementById('q-text')?.textContent!==(prompts[q.id] ?? q.question)||c.model.state.attempts.length!==before)
          throw Error(id+': unanswered display failed or start wrote attempt');
         const empty=c.view.readAnswer(q);
         // Journal readAnswer intentionally omits untouched rows, while
@@ -72,7 +73,7 @@ async function main(){
         if(!wasCorrect)throw Error(id+': correct submission/result failed');
         if(document.documentElement.scrollWidth>innerWidth+1)throw Error(id+': page horizontal overflow '+document.documentElement.scrollWidth+'/'+innerWidth);
         return {id,type:q.type,fields:fields.length,blank:true,wrong:true,correct:true};
-       },id);
+       },{id,prompts});
        proof.rows.push({browser:name,width,...result});
        if(errors.length)throw Error(id+': browser script exception '+errors.join(';'));
       }
