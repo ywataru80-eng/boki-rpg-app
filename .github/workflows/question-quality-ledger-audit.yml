@@ -8,6 +8,9 @@ on:
     types: [completed]
   schedule:
     - cron: '17 * * * *'
+    # Fallback opportunity for #259 only. Both slots share a single
+    # concurrency group and the verified hourly receipt in worker.cjs.
+    - cron: '47 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -118,7 +121,8 @@ jobs:
             '20261219-266': 'scripts/validate-issue259-metadata-successor-266.cjs',
             '20261220-267': 'scripts/validate-issue259-batch-successor-267.cjs',
             '20261220-268': 'scripts/validate-issue259-practice-successor-268.cjs',
-            '20261220-269': 'scripts/validate-issue259-navigation-successor-269.cjs'
+            '20261220-269': 'scripts/validate-issue259-navigation-successor-269.cjs',
+            '20261221-270': 'scripts/validate-issue259-review-successor-270.cjs'
           });
           const script = validators[manifest.release];
           assert(script, 'unknown release: '+manifest.release);
@@ -215,7 +219,7 @@ jobs:
     name: Issue 266 resumable checkpoint (not a coding agent)
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      ((github.event_name == 'schedule' && github.event.schedule == '17 * * * *') || github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&

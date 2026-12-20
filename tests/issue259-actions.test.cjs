@@ -210,6 +210,21 @@ function offline() {
     return t;
   }
   let b=fixture();
+  assert.deepEqual([...yaml.matchAll(/- cron: '([^']+)'/g)].map(m=>m[1]),['17 * * * *','47 * * * *']);
+  assert(yaml.split('  issue266_autoresume:')[1].includes("github.event_name == 'schedule' && github.event.schedule == '17 * * * *'"));
+  const backup=fixture();
+  backup.options.now=()=>Date.parse(stamp);
+  assert.equal((await backup.batch()).completed.length,3);
+  const saved=structuredClone(backup.view);
+  backup.io.proof.run++;
+  backup.options.now=()=>Date.parse('2026-12-16T07:59:59Z');
+  const quiet=await backup.batch();
+  assert.equal(quiet.status,'DRY_RUN');
+  assert.equal(quiet.reason,'hour already served');
+  assert.deepEqual(quiet.completed,[]);
+  assert.deepEqual(backup.view,saved);
+  backup.options.now=()=>Date.parse('2026-12-16T08:00:00Z');
+  assert.deepEqual((await backup.batch()).completed.map(x=>x.seq),[108,109,110,111,112]);
   const firstThree=await b.batch();
   assert.deepEqual(firstThree.completed.map(q=>q.seq),[105,106,107]);
   assert.equal(firstThree.cap,3);

@@ -1,5 +1,5 @@
 'use strict';
-const prompts=require('../../tests/fixtures/practice-prompts-268.json');
+const prompts={...require('../../tests/fixtures/practice-prompts-268.json'),...require('../../tests/fixtures/practice-prompts-270.json')};
 // Gen200: the entire 12-chapter, 166-question Story route is submitted in its
 // actual prescribed order in one browser session per engine, including a
 // controlled wrong-answer branch at the beginning of each chapter.
