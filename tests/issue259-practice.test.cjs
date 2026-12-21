@@ -2,7 +2,8 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
 const oldPrompts=require('./fixtures/practice-prompts-268.json');
 const additions=require('./fixtures/practice-prompts-270.json');
-const prompts={...oldPrompts,...additions};
+const latest=require('./fixtures/practice-prompts-271.json');
+const prompts={...oldPrompts,...additions,...latest};
 const env={window:{}};
 for(const file of ['data/accounting-domain.js','data/questions.js','data/accounting-oracle.js','data/fy2027-curriculum.js','js/view.js','js/engine.js'])
   vm.runInNewContext(fs.readFileSync(file,'utf8'),env,{filename:file});
@@ -14,11 +15,19 @@ assert.equal(ids.size,48);
 assert.equal(Object.keys(qs).length,300);
 assert.equal(Object.keys(oldPrompts).length,28);
 assert.equal(Object.keys(additions).length,19);
-assert.equal(Object.keys(prompts).length,47);
+assert.equal(Object.keys({...oldPrompts,...additions}).length,47);
+assert.equal(Object.keys(latest).length,45);
+assert.equal(Object.keys(prompts).length,92);
 const more=new Set('J001 J101 J002 J052 J102 J004 J054 J104 J005 J055 J105 J006 J056 J106 J007 J107 J010 J060 J110 J011 J061 J111 E013'.split(' '));
 assert.equal(more.size,23);
 assert.equal(new Set([...ids,...more]).size,71);
 const derive=require('./helpers/derive-practice-270.cjs');
+const rest=new Set('J012 J013 J017 J018 J019 J020 J021 J024 J026 J027 J031 J032 J034 J036 J037 J038 J039 J041 J042 J044 J047 J048 J049 J051 J062 J063 J067 J068 J069 J070 J071 J074 J076 J077 J081 J082 J084 J086 J087 J088 J089 J091 J092 J093 J094 J097 J098 J099 J112 J113 J117 J118 J119 J120 J121 J124 J126 J127 J148 J149 J150'.split(' '));
+assert.equal(rest.size,61);
+assert.equal(new Set([...ids,...more,...rest]).size,132);
+const journals=Object.values(qs).filter(q=>q.type==='journal'&&!catalog.examPool.includes(q.id));
+assert.equal(journals.length,130);
+for(const q of journals)assert.notStrictEqual(View.preview(q),q,q.id+' missing practice');
 for(const q of Object.values(qs)){
   const id=q.id;
   assert.strictEqual(View.preview(q,'exam'),q);
@@ -26,7 +35,7 @@ for(const q of Object.values(qs)){
   const orphan={...q,id:'J999'};assert.strictEqual(View.preview(orphan,'story'),orphan);
   for(const mode of ['story','training','review','desk']){
     const preview=View.preview(q,mode);
-    if(!ids.has(id)&&!more.has(id)){assert.strictEqual(preview,q);continue;}
+    if(!ids.has(id)&&!more.has(id)&&!rest.has(id)){assert.strictEqual(preview,q);continue;}
     assert(!catalog.examPool.includes(id));
     assert.notEqual(preview,q);
     assert.equal(preview.question,prompts[id]??q.question,id);
@@ -44,7 +53,11 @@ for(const q of Object.values(qs)){
       assert(e('q-context').length>=20,id);
       for(const tag of q.story.match(/〔調査 [0-9]+[/][0-9]+〕/g)||[])assert(e('q-context').includes(tag),id);
     }
-    const forbidden={J001:'資本金',J101:'資本金',J010:'売掛金',J060:'売掛金',J110:'売掛金',
+    const forbidden={J012:'電子記録債務',J062:'電子記録債務',J112:'電子記録債務',
+      J013:'電子記録債権',J063:'電子記録債権',J113:'電子記録債権',
+      J018:'現金過不足',J068:'現金過不足',J118:'現金過不足',
+      J024:'仮払金',J074:'仮払金',J124:'仮払金',J027:'借入金',J077:'借入金',J127:'借入金',
+      J126:'借入金',J150:'受取手形',J001:'資本金',J101:'資本金',J010:'売掛金',J060:'売掛金',J110:'売掛金',
       J011:'買掛金',J061:'買掛金',J111:'買掛金',E013:'前払金',J016:'前受金',J028:'預り金',J078:'預り金',J030:'法定福利費',J033:'貸付金',J035:'貯蔵品',J045:'貸倒引当金繰入',
       J053:'当座預金',J083:'貸付金',J085:'仮受金',J095:'貸倒引当金繰入',J108:'仕入返品',J109:'売上返品',J125:'立替金'};
     view.renderHint(1,'FALLBACK');const first=e('hint-text');assert(!view.practiceCalculation);
@@ -93,6 +106,15 @@ for(const id of more){
     }
   }else expected[id]=result;
 }
+const solveRemaining=require('./helpers/derive-practice-271.cjs');
+for(const id of rest){
+  const q=qs[id],displayed=View.preview(q).question;
+  const result=solveRemaining(id,q.question);
+  assert.equal(displayed,latest[id]??q.question);
+  assert.deepEqual(displayed.match(/[0-9,]+円/g),q.question.match(/[0-9,]+円/g));
+  assert.throws(()=>solveRemaining(id,q.question+'取消'));
+  expected[id]=result;
+}
 for(const [id,entry] of Object.entries(expected)){
   const grade=answer=>G.grade(qs[id],answer).correct;
   assert(grade(entry),id);
@@ -115,11 +137,32 @@ for(const [amount,match] of [['36,000','新しい在庫'],['３６，０００',
   assert(panel.children.find(node=>node.className==='practice-review')?.textContent.includes(match));
 }
 assert.equal(JSON.stringify(qs),before);
-console.log('PASS practice 300 IDs, 71 lessons, 47 exact prompts, four study modes, isolated exam and foreign objects');
+for(const id of ['J048','J098','J150','J018','J020','J021','J032']){
+  const panel={replaceChildren(){},append(...els){this.children=els;}};
+  const view=new View({getElementById:()=>panel,createElement:()=>({append(){}})});
+  const q=qs[id];
+  view.questionMode='training';
+  const review=change=>{
+    const answer=structuredClone(expected[id]);change(answer);
+    const score=G.grade(q,answer);assert(!score.correct);
+    view.renderErrorSummary(q,score,answer);
+    return panel.children.find(node=>node.className==='practice-review').textContent;
+  };
+  if(['J048','J098','J150'].includes(id)){
+    assert.match(review(x=>{x.credit[0].amount++;x.debit[0].amount++;}),id==='J150'?/額面/:/期首と期末/);
+    assert.match(review(x=>x.credit.pop()),/必要な行/);
+  }else{
+    const [account,match]={J018:['現金',/記録済み/],J020:['小口現金',/補給/],
+      J021:['買掛金',/購入目的/],J032:['貯蔵品',/印紙/]}[id];
+    assert.match(review(x=>{x.debit[0].account=account;}),match);
+  }
+}
+assert.equal(JSON.stringify(qs),before);
+console.log('PASS practice 300 IDs, 132 lessons, 92 exact prompts, four study modes, isolated exam and foreign objects');
 
 // Every FY2026 non-exam journal must avoid exact answer labels on the
 // dashboard and in the review queue. Never transform a foreign object.
-const labeled = [];
+const labeled = [], protectedOriginals = [];
 for (const q of Object.values(qs)) {
   for (const mode of ['story','training','review','desk']) {
     const nav = View.navigationPreview(q,mode);
@@ -133,10 +176,12 @@ for (const q of Object.values(qs)) {
     if (q.type !== 'journal') { assert.equal(nav.category,original.category); continue; }
     const accounts = [...q.answer.debit,...q.answer.credit].map(r=>r.account);
     assert(nav.category && !accounts.includes(nav.category),q.id+' navigation');
+    if (mode==='story' && accounts.includes(q.category)) protectedOriginals.push(q.id);
     if (!accounts.includes(original.category)) assert.equal(nav.category,original.category);
     else if (mode==='story') labeled.push(q.id);
   }
 }
-assert.deepEqual(labeled.sort(),'J012 J013 J017 J019 J026 J031 J036 J037 J062 J063 J067 J069 J076 J081 J086 J087 J112 J113 J117 J119 J126 J148 J149'.split(' '));
+assert.deepEqual(labeled,[]);
+assert.deepEqual(protectedOriginals.filter(id=>rest.has(id)).sort(),'J012 J013 J017 J019 J026 J031 J036 J037 J062 J063 J067 J069 J076 J081 J086 J087 J112 J113 J117 J119 J126 J148 J149'.split(' '));
 assert.equal(JSON.stringify(qs),before);
 console.log('PASS exact answer headings removed from 23 more practice navigation entries');
