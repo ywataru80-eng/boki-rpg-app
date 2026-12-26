@@ -4,7 +4,7 @@
 // actions:write, no access to private workflow logs or artifacts.
 const assert = require('node:assert/strict');
 const {batch}=require('./batch.cjs');
-const {snapshot,git,repo,path,job,issue} = require('./worker.cjs');
+const {snapshot,git,repo,path,job,issue,hash} = require('./worker.cjs');
 const root='https://github.com/'+repo+'/actions/runs/';
 const identifier=1338037450;
 const workflow=384762903;
@@ -104,7 +104,13 @@ function proven(run,check,proof,stamp) {
     (check.completed_at?time<=Date.parse(check.completed_at):check.status==='in_progress'),'comment outside job');
 }
 
-async function connect({github,context,env=process.env,lookup=resource=>runMetadata(github,resource),local=git}) {
+// Bind the pre-dispatch receipt to one exact bot-authored outbox update.
+// No issue text or course content is logged.
+function unsentReceipt(c) {
+  return 'issue259-unsent-v1-' + hash([c.id,c.created_at,c.updated_at,c.body]);
+}
+
+async function connect({github,context,core,env=process.env,lookup=resource=>runMetadata(github,resource),local=git}) {
   const {owner,repo:name}=context.repo;
   const args={owner,repo:name};
   const {issues,checks,repos,pulls}=github.rest;
@@ -199,7 +205,8 @@ async function connect({github,context,env=process.env,lookup=resource=>runMetad
       pages(pulls.list,{state:'open'})]);
     assert.equal(runs.total_count,runs.workflow_runs.length,'incomplete push history');
     green(runs.workflow_runs,checkRows,head);
-    assert(!open.some(pr=>pr.base?.ref==='main'),'concurrent production PR');
+    if(open.some(pr=>pr.base?.ref==='main'))
+      throw Object.assign(Error('concurrent production PR'),{code:'EPR_CONFLICT'});
     await current(checkRows);
     const latest=await snapshot(()=>read(view),wait);
     assert.deepEqual(latest,view,'approval, receipt or history changed');
@@ -222,7 +229,26 @@ async function connect({github,context,env=process.env,lookup=resource=>runMetad
       matches(check,run,job);
   };
   const capacity=()=>({remaining,ms:deadline-Date.now()});
-  return {canWrite,proof,load:()=>read(),refresh:read,verify,guard,post,capacity,successful};
+  // Only the issuing failed schedule's own check can supply this notice.
+  // verify() has already checked the bot, commit, tree, suite and job window.
+  const confirmedUnsent=async (control,state)=>{
+    const p=state.proof,prior=records.get(p.run),check=verified.get(p.check);
+    if(!prior || !check || prior.id===currentId || prior.run_attempt!==1 ||
+       prior.status!=='completed' || prior.conclusion!=='failure' ||
+       check.status!=='completed' || check.conclusion!=='failure' ||
+       !matches(check,prior,job) || verified.get(p.head)!==p.tree) return false;
+    proven(prior,check,p,control.updated_at);
+    const notices=await pages(checks.listAnnotations,{check_run_id:p.check});
+    const markers=notices.filter(a=>a.annotation_level==='notice' &&
+      typeof a.message==='string' && a.message.startsWith('issue259-unsent-v1-'));
+    return markers.length===1 && markers[0].message===unsentReceipt(control);
+  };
+  const markUnsent=control=>{
+    assert(canWrite && proof.check,'read only');
+    core.notice(unsentReceipt(control),{file:'scripts/issue259/worker.cjs',startLine:1});
+  };
+  return {canWrite,proof,load:()=>read(),refresh:read,verify,guard,post,capacity,successful,
+    markUnsent,confirmedUnsent};
 }
 
 async function run(args) {

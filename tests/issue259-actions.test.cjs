@@ -100,6 +100,65 @@ function offline() {
   }};
   await assert.rejects(f.go(),/pre-dispatch/);assert.equal(f.view.comments.length,2);
   assert.equal((await f.go()).seq,105);
+  // PR opens after an exact intent readback. Only an explicit annotation
+  // by that failed job may distinguish this case from a lost POST response.
+  for (const stage of 'ABCD') {
+    for (const scenario of ['ok','none','changed','twice','wrong-type','successful-job','revoked','lease','changed-body']) {
+      const t=offline(), notices=[];
+      const {connect}=require('../scripts/issue259/github.cjs');
+      const annotations=()=>assert.fail('must paginate');
+      const gh={rest:{checks:{get:async()=>({data:{...current,conclusion:scenario==='successful-job'?'success':'failure'}}),
+        listAnnotations:annotations},repos:{getCommit:async()=>({data:{commit:{tree:{sha:tree}}}})}},
+        paginate:async(fn,params)=>{
+          assert.equal(fn,annotations);assert.equal(params.check_run_id,proof.check);return notices;
+        }};
+      const adapter=id=>connect({github:gh,core:{notice:message=>notices.push({message,annotation_level:'notice'})},
+        context:{sha:head,eventName:'schedule',ref:'refs/heads/main',runId:id,repo:{owner:'ywataru80-eng',repo:'boki-rpg-app'}},
+        env:{GITHUB_WORKFLOW_REF:repo+'/'+path+'@refs/heads/main',GITHUB_WORKFLOW_SHA:head,
+          GITHUB_REPOSITORY_ID:'1338037450',GITHUB_RUN_ATTEMPT:'1'},
+        lookup:async()=>({workflow_runs:[{...runner,conclusion:'failure'}]}),local:()=>tree});
+      const first=await adapter(proof.run);
+      first.proof.check=proof.check;
+      t.io.markUnsent=first.markUnsent;
+      t.io.guard=async v=>{
+        const c=v.comments.find(x=>x.body.startsWith(marker));
+        if(c && JSON.parse(c.body.split('\n')[1]).state.stage===stage)
+          throw Object.assign(Error('PR guard'),{code:'EPR_CONFLICT'});
+      };
+      await assert.rejects(t.go(),/PR guard/);
+      assert.equal(notices.length,1);
+      assert.match(notices[0].message,/^issue259-unsent-v1-[0-9a-f]{64}$/);
+      if(scenario==='none')notices.pop();
+      if(scenario==='changed')notices[0].message+='1';
+      if(scenario==='twice')notices.push(notices[0]);
+      if(scenario==='wrong-type')notices[0].annotation_level='warning';
+      const second=await adapter(proof.run+1);
+      t.io.guard=async()=>{};
+      t.io.proof.run++;
+      t.io.confirmedUnsent=second.confirmedUnsent;
+      t.io.verify=second.verify;
+      t.options.now=()=>scenario==='lease'?2000:600000;
+      if(scenario==='revoked')t.view.approved=false;
+      if(scenario==='changed-body'){
+        const calc=t.options.calculate;t.options.calculate=(...params)=>({...calc(...params),body:'changed'});
+      }
+      const copy=structuredClone(t.view);
+      if(scenario==='changed-body')await assert.rejects(t.go(),/unsent payload changed/);
+      else {
+        // Later receipt checks on synthetic appends use the fixture verifier.
+        const verify=t.io.verify;
+        t.io.verify=async(p,when)=>p.run===proof.run?verify(p,when):assert.equal(p.run,proof.run+1);
+        const result=await t.go();
+        if(scenario==='ok'){
+          assert.equal(result.status,'COMPLETED');assert.equal(result.seq,105);
+          assert.equal(t.view.comments.length,6);continue;
+        }
+        assert.equal(result.status,scenario==='lease'?'RUNNING':scenario==='revoked'?'DRY_RUN':'BLOCKED');
+      }
+      assert.deepEqual(t.view,copy);
+    }
+  }
+  console.log('PASS four PR interruption points, 32 negative cases');
   // The preflight uses a read-only token and never runs pull-request code.
   const pre=yaml.split('  issue259_preflight:')[1].split('  issue259_journal:')[0];
   assert(pre.includes('issues: read')&&!pre.includes(': write'));

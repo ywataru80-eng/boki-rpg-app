@@ -67,3 +67,15 @@ append('C004');
 comments.push({body:'[STAGE v7.2] D=REPLAY_VERIFIED id=C004 seq=106 recordSha256='+prev+' state=OK'});
 assert.throws(()=>build(comments),/review ID/);
 console.log('PASS #259 review queue, receipts, evidence binding and redaction');
+
+// Only opaque source and proposal digests may be checked in.
+const digestIndex=require('../scripts/issue259/editorial-digests.json');
+const {link,verifyPacket}=require('../scripts/issue259/private-reviews.cjs');
+const digests=Object.entries(digestIndex);
+assert.equal(digests.length,70);
+assert.equal(new Set(Object.values(digestIndex)).size,digests.length);
+for(const pair of digests)for(const hash of pair)assert.match(hash,/^[a-f0-9]{64}$/);
+assert(after.items.every(row=>link(row)===null));
+assert.throws(()=>verifyPacket(after,{}),/packet size/);
+assert.throws(()=>verifyPacket(after,Object.fromEntries(digests)),/incomplete or stale/);
+console.log('PASS draft index is opaque and cannot authorize a different subject');

@@ -27,7 +27,10 @@ async function limit(io,view,replay) {
 function totals(view,seq){
   const q=build(view.comments);
   assert.equal(q.seq,seq,'unverified review queue');
-  return {reviewed:q.reviewed,needsReview:q.needsReview,pending:q.pending,byReason:q.byReason};
+  const {link}=require('./private-reviews.cjs');
+  const linkedDrafts=q.items.filter(link).length;
+  return {reviewed:q.reviewed,needsReview:q.needsReview,pending:q.pending,byReason:q.byReason,
+    linkedDrafts,unlinkedEditorial:(q.byReason.editorial||0)-linkedDrafts};
 }
 
 async function batch(io,options={}) {

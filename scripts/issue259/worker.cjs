@@ -173,14 +173,21 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
   const recovered=state?.status==='COMMITTING' && !moved && view.comments.length===556 &&
     knownUnsent(control,view.comments.at(-1),state,immutable,now());
   const plan=transition(recovered?null:state,now(),moved);
+  // Only an explicit pre-dispatch proof can resolve an unmoved outbox.
+  // Keep ordinary retry, lease and age limits, including the two-attempt cap.
+  const attested=!!(view.approved && !recovered && !moved && !plan.stop &&
+    state?.status==='COMMITTING' && state.owner===state.proof.run &&
+    state.base_HEAD===state.proof.head && state.base_TREE===state.proof.tree &&
+    state.owner!==proof.run && state.input_hash===immutable && now()>=state.lease_expiry &&
+    await io.confirmedUnsent?.(control,state));
   const writable=canWrite && view.approved;
-  const uncertain=state?.status==='COMMITTING' && !moved && !recovered;
+  const uncertain=state?.status==='COMMITTING' && !moved && !recovered && !attested;
   const wouldStop=!view.approved?'approval missing':uncertain?'unconfirmed POST':plan.stop;
   let result;
   const calculateNow=()=>calculate(pinned,events,proof,!!plan.alternate);
   const preview=()=>({status:result.status==='WAITING_AI'?'WAITING_AI':'DRY_RUN',seq:result.seq,
     stage:result.stage,task:result.task_id,recordsSHA:result.recordsSHA,snapshot:result.snapshot,
-    wouldStop,resume:recovered?'verified-unsent-B':undefined,candidate:result.body?hash(result.body):null,officialApproved:0});
+    wouldStop,resume:recovered?'verified-unsent-B':attested?'verified-unsent-PR':undefined,candidate:result.body?hash(result.body):null,officialApproved:0});
   const write=async(id,body,starting=()=>{})=>{
     assert(writable && body.length<59000);
     if(!io.refresh)assert.deepEqual(await live(),view,'concurrent change');
@@ -246,6 +253,18 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
     await save(s);
     throw e;
   }
+  if(attested){
+    // Reconstruct the old request even when the PR changed main between
+    // runs. A different input, stage or body invalidates the receipt.
+    const prior=calculate(pinned,events,state.proof,!!plan.alternate);
+    assert(prior.body && prior.task_id===state.task_id && prior.stage===state.stage &&
+      prior.seq+1===state.seq && prior.record===state.evidence &&
+      prior.nextChain===state.expectedChain && prior.nextSnapshot===state.expectedSnapshot &&
+      result.task_id===prior.task_id && result.seq===prior.seq && result.stage===prior.stage,
+      'unsent replay mismatch');
+    const body=prior.body+trailer+JSON.stringify({...state.proof,payload:hash(prior.body)})+' -->';
+    assert.equal(hash(body),state.output_hash,'unsent payload changed');
+  }
   if(recovered){
     assert(result.seq===104 && result.stage==='B' && result.task_id===state.task_id &&
       result.record===state.evidence && result.nextChain===state.expectedChain &&
@@ -304,6 +323,13 @@ async function execute(io,{now=Date.now,pause=sleep,calculate=project,source=cur
     } catch(e) {
       // Only a proven pre-dispatch failure may be marked retryable. If the
       // lease or approval disappeared, even the state update must fail closed.
+      if(!started && e.code==='EPR_CONFLICT' && control &&
+          control.body===marker+JSON.stringify({state:intent,checksum:hash(intent)})){
+        // The exact intent was read back, but the last guard refused the
+        // create. Emit the notice and terminate without another issue write.
+        io.markUnsent?.(control);
+        throw e;
+      }
       if(!started){
         // This stack has not called createComment for the stage. If the
         // intent itself was written but its readback failed, adopt it only
