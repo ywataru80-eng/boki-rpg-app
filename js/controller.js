@@ -1499,6 +1499,31 @@
       if (Controller.prototype.isAnnualExamOnly.call(this,this.currentId)) return false;
       if (this.model.state.mode === 'exam' && this.isExamExpired()) { const session = this.model.state.examSession; if (session) session.status = 'EXPIRED'; this.model.refreshEvidenceIntegrity?.(); this.finishExam(true); return; }
       if (this.model.state.mode !== 'exam' && !['I','R'].includes(this.learningFlow?.phase)) return false;
+      // Read-only calculator fields are excluded from native form validation.
+      // A saved keyboard draft may become read-only after a device change.
+      // Validate the original text before the grader can remove separators.
+      const form = this.document?.getElementById?.('question-form');
+      for (const input of form?.querySelectorAll?.('.amount-input:not(:disabled)') || []) {
+        // Reuse the field's own formatter on a detached value. This preserves
+        // the live draft and caret, including in signed and decimal forms.
+        const probe = { value:input.value, dataset:input.dataset };
+        if (this.formatAmount(probe) &&
+            Number.isSafeInteger(Number(probe.value.replace(/,/g, '').replace('.', '')))) continue;
+        const label = input.getAttribute('aria-label') || '金額欄';
+        this.view.showNotice(label + 'の入力を確認してください。桁区切りを使う場合は、整数部分を右から3桁ずつ区切ってください。回答はまだ確定していません。', {
+          title:'金額を修正してください', confirmLabel:'入力欄に戻る',
+          onConfirm:() => {
+            if (!form.contains(input) || input.disabled || !form.closest('.view.active')) return;
+            input.focus();
+            if (input.readOnly) {
+              this.selectCalculatorTarget(input);
+              this.clearCalculator();
+              this.updateCalculatorDisplay();
+            }
+          }
+        });
+        return false;
+      }
       const question = this.questions[this.currentId]; const answer = this.view.readAnswer(question);
       if (this.model.isUnverified?.('drafts',question.id)) {
         const id = this.currentId, mode = this.model.state.mode, session = this.model.state.examSession;
