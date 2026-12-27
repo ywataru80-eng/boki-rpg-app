@@ -130,7 +130,7 @@
     '証憑の「受領前」と帳簿の借方に注目し、出金の記録まで直す必要があるか確かめよう。',
     '商品はまだ届いていない。引渡しを受ける権利を増やし、早く計上した購入分を取り消そう。',
     '正しい仕訳と誤った仕訳を並べ、同じ側の同じ記録を消す。残った二つに内金の額を記入しよう。',
-    '普通預金の減少は記帳済み。借方に前払金を計上し、貸方に仕入を記入して早すぎた計上を取り消す。');
+    '普通預金の減少は記帳済み。借方に前払金70,000円を計上し、貸方に仕入70,000円を記入して早すぎた計上を取り消す。');
   // FY2026 journal coaching. One transaction may use the same account on both sides.
   const byTransfer = (text, payable) => {
     const party = text.match(/^.+?(物産|商店)/u)[0];
@@ -475,7 +475,266 @@
     return isPractice(question, mode) ? practice.get(question.id) || null : null;
   }
 
+  // Additional guidance uses the printed table only. Preserve the original
+  // story, preview, calculation model, hint levels and question identity.
+  function tableCoaching(q, mode) {
+    if (!q?.table || !isPractice(q, mode)) return null;
+    const { id, table:{ rows }, materials } = q;
+    const plan = (locate, change, calculation, reason, revisit) =>
+      ({ locate, change, calculation, reason, revisit });
+    const money = n => yen(n) + '円';
+
+    if (/^L0(0[123678]|1[123678]|2[123678]|32)$/.test(id)) {
+      const [opening, plus, minus] = rows;
+      const payable = q.category.startsWith('買掛金');
+      const cash = q.category.includes('現金');
+      const subject = payable ? '若葉物産への未払額' : cash ? '手元の現金' : 'みなと商店からの未回収額';
+      const initial = opening.balance;
+      const add = payable ? plus.credit : plus.debit;
+      const subtract = payable ? minus.debit : minus.credit;
+      const interim = initial + add, closing = interim - subtract;
+      return plan(
+        subject + 'を追おう。前月繰越を出発点に、' + plus.date + 'の「' + plus.description + '」と' + minus.date + 'の「' + minus.description + '」を別々に読む。',
+        payable ? '掛けで仕入れると支払義務が増え、支払うと減る。負債の増加は貸方、減少は借方だ。'
+          : cash ? '代金を回収すると現金が増え、仕入代金を支払うと減る。資産の増加は借方、減少は貸方だ。'
+          : '商品を掛けで売ると受け取る権利が増え、入金があると減る。売掛金の増加は借方、減少は貸方だ。',
+        '前月繰越に' + plus.description + 'の額を足す。その残高から' + minus.description + 'の額を引き、各日の残高欄に記入しよう。',
+        plus.date + 'は' + yen(initial) + '＋' + yen(add) + '＝' + money(interim) + '。' +
+          minus.date + 'は' + yen(interim) + '－' + yen(subtract) + '＝' + money(closing) + '。最後の残高に' +
+          money(subtract) + 'を戻すと、ひとつ前の残高と一致する。',
+        (key, value) => {
+          if (key === 'r2_balance') return plus.date + 'で一度止めよう。前月繰越とこの日の増加分だけで残高を出せる。';
+          if (value === interim + subtract) return minus.date + 'の取引を足した場合と同じ額だ。' + subject + 'が増える取引か、もう一度考えよう。';
+          if (value === initial - subtract) return plus.date + 'の増加分が残高に含まれているか確かめよう。';
+          if (value === add - subtract) return '今月の増減だけを集計するとこの額になる。前月繰越も残高に含めよう。';
+          if (value === interim) return minus.date + 'の「' + minus.description + '」を反映すると、残高はどう変わるだろう。';
+          return minus.date + 'の残高にその日の減少分を戻し、' + plus.date + 'の残高と比べよう。';
+        });
+    }
+
+    if (q.category === '商品有高帳') {
+      const [opening, received, issued] = rows;
+      const remaining = opening.quantity - issued.quantity;
+      const cost = issued.quantity * opening.unitPrice;
+      const closing = remaining * opening.unitPrice + received.amount;
+      return plan(
+        '10月1日の繰越と9日の仕入を、数量と単価の組に分けて読もう。',
+        '古い商品から順に出す。繰越の' + opening.quantity + '個で20日の払出数量をまかなえるだろうか。',
+        '払出額は払出数量にその層の単価を掛ける。残った商品は単価別に金額を出してから足そう。',
+        '繰越から' + issued.quantity + '個を払い出すと、' + issued.quantity + '×' + yen(opening.unitPrice) + '＝' + money(cost) +
+          '。月末は' + remaining + '×' + yen(opening.unitPrice) + '＋' + received.quantity + '×' + yen(received.unitPrice) + '＝' + money(closing) + '。',
+        key => key === 'r3_unitPrice' ? '先に入庫したのはどちらだろう。10月1日の単価を確かめよう。'
+          : key === 'r3_amount' ? '払出数量に掛けた単価を確認しよう。9日の入荷分を使う必要はあるだろうか。'
+          : '月末の数量を一つの単価で計算するとずれが出る。払出額と残高の合計を、繰越額と仕入額の合計に戻そう。');
+    }
+
+    if (q.category === '固定資産台帳') {
+      const row = rows[0], invoice = id === 'L015';
+      const cost = invoice ? materials[0].取得原価 : row.acquisitionCost;
+      const life = invoice ? parseInt(materials[1].耐用年数, 10) : row.life;
+      const opening = row.openingAccumulated || 0;
+      const partial = q.table.inputCells.includes('months');
+      // Include both the acquisition month and March of the following year.
+      const months = partial ? 12 - Number(row.acquisitionDate.split('/')[0]) + 1 + 3 : 12;
+      const annual = cost / life, charge = annual * months / 12, end = opening + charge;
+      return plan(
+        invoice ? '請求書の取得日と金額を探し、償却条件の耐用年数と決算日を確認しよう。'
+          : partial ? '取得月を最初のひと月として、翌年3月までを年内と年明けに分けて数えよう。'
+          : opening ? '取得原価と期首の累計額を区別しよう。当期に使った期間も問題文で確認する。'
+          : '取得日、決算日、残存価額、耐用年数を確かめて、何か月分の費用か考えよう。',
+        '定額法では償却する額を耐用年数にわたって均等に配分する。' +
+          (opening ? '期首までの償却分は当期の費用に含めない。' : '使った期間に応じて、備品の帳簿価額は減っていく。'),
+        '年額＝（取得原価－残存価額）÷耐用年数。当期分＝年額×使用月数÷12。期末簿価は取得原価から期末の累計額を引こう。',
+        (invoice ? '請求書の4月1日から丸1年使う。' : '') +
+          '年額は' + yen(cost) + '÷' + life + '＝' + money(annual) + '。' +
+          (partial ? '当期分は' + yen(annual) + '×' + months + '÷12＝' + money(charge) + '。' : '') +
+          (opening ? '期末累計額は' + yen(opening) + '＋' + yen(charge) + '＝' + money(end) + '。' : '') +
+          '期末簿価は' + yen(cost) + '－' + yen(end) + '＝' + money(cost - end) + '。',
+        key => ({
+          acquisitionDate:'請求書で備品を取得した月と日を確認しよう。決算日とは日付が異なる。',
+          acquisitionCost:'取得原価には、償却を始める前の請求書の金額を記入しよう。',
+          months:'取得した月と3月の両方を含めて数えよう。',
+          annualDepreciation:'この欄は丸1年分だ。月割りする前の金額を確認しよう。',
+          currentDepreciation:partial ? '年額に使用月数を掛けた後、12で割っただろうか。' : '残存価額はゼロ。取得原価を耐用年数で割り、1年分を求めよう。',
+          closingAccumulated:'当期の償却額に、期首までに償却した分を足そう。取得初年度なら期首の累計額はゼロだ。'
+        })[key] || '期末簿価と期末の減価償却累計額を足して、取得原価に戻るか確認しよう。');
+    }
+
+    if (id === 'L031') return plan(
+      '最初の二つは資産、次の二つは負債だ。増えた場合と減った場合を一組ずつ読もう。',
+      '銀行から現金を借りると資産も負債も増える。この二つは仕訳の反対側に並ぶ。',
+      '借りた現金を返す仕訳も考えよう。増加の記入位置を反対にして、最後に左右の合計を比べよう。',
+      '借入時は現金が借方、借入金が貸方。返済時は現金が貸方、借入金が借方になる。どちらの仕訳でも借方合計と貸方合計は一致する。',
+      key => key === 'balancePrinciple' ? '借入額と受け取った現金は同額だ。合計の関係を「一致する」のように言葉で表そう。'
+        : '借入れと返済を一組で書き、同じ勘定が増える側と減る側を見比べよう。');
+
+    if (q.type === 'trial_balance') {
+      const data = rows.slice(0, -1);
+      const column = side => data.filter(row => row[side] !== null);
+      const left = column('debit'), right = column('credit');
+      const sum = (items, side) => items.reduce((n, row) => n + row[side], 0);
+      const total = sum(left, 'debit');
+      const includes = name => data.some(row => row.account === name);
+      const focus = includes('前払保険料') ? '前払保険料は今後のサービスを受ける権利。未払給料と前受家賃は義務なので反対の列だ。'
+        : includes('貸倒引当金') ? '貸倒引当金と備品減価償却累計額は資産の控除項目だ。この表では貸方の残高をそのまま集計する。'
+        : includes('受取利息') ? '借入金は返済する義務、受取利息は収益。性質が異なってもこの二つは同じ列に並ぶ。'
+        : '現金や備品は資産、仕入や雑費は費用。どちらも借方の集計に含めよう。';
+      const equation = (list, side) => list.map(row => yen(row[side])).join('＋');
+      return plan(
+        '合計行の手前までを縦に読もう。金額が入っているのは借方が' + left.length + '行、貸方が' + right.length + '行だ。',
+        focus,
+        '左右の列を別々に足して、それぞれの合計欄に記入しよう。一致しないときは、差額と同じ金額の行から点検する。',
+        '借方は' + equation(left, 'debit') + '＝' + money(total) + '。貸方は' + equation(right, 'credit') + '＝' + money(sum(right, 'credit')) + '。' + focus,
+        (key, value, details) => {
+          if (details[0].actual === details[1].actual) return '左右は同額でも、各列の合計と違う。片方を転記せず、もう一方を下から足してみよう。';
+          const side = key === 'total_debit' ? 'debit' : 'credit';
+          const hits = column(side).filter(row => row[side] === Math.abs(total - value));
+          const label = side === 'debit' ? '借方' : '貸方';
+          return hits.length === 1 ? label + 'の差額は「' + hits[0].account + '」の金額と一致する。その行の集計回数を確かめよう。'
+            : label + 'の金額を上半分と下半分に分け、小計を照合しよう。';
+        });
+    }
+
+    if (q.type === 'correction') {
+      // Focus on what changes, so that an unchanged payment or receipt is
+      // never recorded a second time. E013 has its own existing lesson.
+      const notes = {
+        E001:['領収書の広告掲載料に注目しよう。購入した物品はあるだろうか。','現金の支払いは合っている。資産の増加を消して、掲載サービスの費用を記録する。','備品の増加を貸方で取り消し、借方の広告宣伝費へ振り替える。'],
+        E002:['振込記録と帳簿で、支払先と口座、支払金額を一つずつ比べよう。','支払額が足りない分だけ、支払義務と預金をさらに減らす。','25,000－20,000＝5,000円。買掛金の減少を借方、普通預金の減少を貸方に追加する。'],
+        E003:['領収書の品名を読もう。通信サービスの利用料と事務用品のどちらだろう。','現金の記録は残す。用途の違う費用を取り消し、購入時に費用とする事務用品に振り替える。','借方の消耗品費を増やし、貸方で通信費を取り消す。'],
+        E004:['入金記録の「前月に計上済み」に注目し、商品を売った時点を確認しよう。','預金の増加は合っている。今回の入金で得意先から受け取る権利が消える。','売上の重複を借方で取り消し、貸方で売掛金を減らす。'],
+        E005:['納品書の「長期使用」に注目しよう。複合機は今期だけで使い切るだろうか。','後払いの記録を残し、全額を費用にした部分を長く使う資産に振り替える。','備品を借方に計上し、消耗品費を貸方で取り消す。'],
+        E006:['銀行の振込記録と帳簿の支払手段を比べよう。支払先への義務はどうなっただろう。','支払義務の減少は正しい。誤って減らした手元のお金を戻し、実際に使った口座を減らす。','借方で現金を戻し、貸方で普通預金を減らす。買掛金は再び減らさない。'],
+        E007:['納品書の「掛け」に注目しよう。販売当日に代金を受け取っただろうか。','販売による収益は残し、手元のお金の増加を、後日受け取る権利に振り替える。','借方で売掛金を増やし、貸方で現金の増加を取り消す。'],
+        E008:['入金通知の理由を読もう。商品の代金か、お金を貸した対価かを区別する。','入金額は合っている。収益の合計を変えずに、収益の種類を直そう。','借方で売上を取り消し、貸方で受取利息を計上する。'],
+        E009:['領収書と帳簿の金額を比較しよう。記録した支払額は多いだろうか、少ないだろうか。','余分に減らした現金を戻す。同じ額だけ、過大になった費用を減らそう。','35,000－30,000＝5,000円。現金を借方で戻し、通信費を貸方で減らす。'],
+        E010:['銀行記録の「元本」に注目しよう。仕入先への代金と銀行への返済を区別する。','口座からの出金は合っている。減らした義務をいったん戻し、実際に返済した義務を減らす。','借方で借入金を減らし、貸方で買掛金を元に戻す。利息は含まれない。'],
+        E011:['明細にある店舗の支払目的を読もう。場所を借りる対価だろうか、火災への備えだろうか。','引落しは合っている。二つの費用の間で記録を移し、費用総額を変えない。','借方で保険料を計上し、貸方で支払家賃を取り消す。'],
+        E012:['商品の引渡しと代金の受取りの前後関係を確かめよう。','現金は受け取ったが、まだ商品を渡す義務が残る。早く計上した収益を取り消そう。','売上を借方で取り消し、前受金を貸方に計上する。'],
+        E014:['出張の記録で「概算」と「未精算」を探そう。最終的な費用は決まっているだろうか。','現金の支払いは正しい。精算までは、従業員に渡した金額を一時的な資産に置こう。','借方に仮払金を記録し、貸方で旅費交通費を取り消す。']
+      }[id];
+      if (!notes) return null;
+      const delta = id === 'E002' || id === 'E009';
+      const amount = materials[0].evidence.match(/[0-9,]+円/)[0];
+      return plan(notes[0], notes[1],
+        delta ? '証憑の額と帳簿の額の差だけを使う。不足なら同じ向き、過大なら逆向きに補正しよう。'
+          : '誤った科目を元の記録と反対側に置き、正しい科目を元の側に置く。証憑の額を両側に一度ずつ書こう。',
+        (delta ? '' : '訂正額は左右とも' + amount + '。') + notes[2],
+        key => key.endsWith('Account') ? notes[1] + '訂正前の記録と足し合わせて確かめよう。'
+          : delta ? '訂正後の金額と今回追加する金額を区別しよう。差額だけで証憑の金額に戻せる。'
+          : '証憑の取引額を確認しよう。科目を入れ替えるので、帳簿と証憑が同額でも訂正額はゼロにならない。');
+    }
+
+    if (id === 'D001') return plan(
+      '元試算表から保険料と備品の行を探そう。二つの整理事項を一つずつ修正記入欄に反映する。',
+      '次期分の保険料は資産へ移す。間接法では備品の取得原価を残し、償却した額は別の勘定に積み上げる。',
+      '収益から整理後の費用を引こう。利益が出たら損益計算書の借方と貸借対照表の貸方に同額を記入しよう。',
+      '保険料は200,000－40,000＝160,000円。当期純利益は800,000－400,000－160,000－60,000＝180,000円。損益計算書は左右各800,000円。貸借対照表の借方は300,000＋300,000＋200,000＋600,000＋40,000＝1,440,000円。貸方も200,000＋1,000,000＋60,000＋180,000＝1,440,000円だ。',
+      key => key.endsWith('_13') ? '損益計算書で収益と費用の差を出し、貸借対照表でも同じ差が出るか確かめよう。'
+        : key.startsWith('adj') ? '修正記入欄は整理で動かす分だけだ。前払分の振替と当期の償却を別々に書こう。'
+        : key.startsWith('pl') ? '損益計算書に移すのは当期分だけだ。整理後の費用を一つずつ確かめよう。'
+        : '資産・負債・純資産とその控除項目を貸借対照表へ移そう。備品と累計額は別々に示す。');
+
+    if (q.type === 'worksheet') {
+      const insurance = materials.find(m => m.支払保険料);
+      const asset = materials.find(m => m.取得原価);
+      const record = materials.find(m => m.誤記帳額);
+      const pre = insurance && insurance.支払保険料 / insurance.次期割合分母;
+      const dep = asset && asset.取得原価 / asset.耐用年数;
+      const book = asset && asset.取得原価 - dep;
+      const find = [], change = [], formula = [], proof = [];
+      if (insurance) {
+        const paid = insurance.支払保険料, divisor = insurance.次期割合分母;
+        find.push('保険契約の支払額と、次期に属する割合を探そう。');
+        change.push('次期分を今期の費用から外し、将来サービスを受ける権利に移す。');
+        formula.push('次期分＝支払額÷' + divisor + '。当期分は支払額から次期分を引く。');
+        proof.push('次期分は' + yen(paid) + '÷' + divisor + '＝' + money(pre) + '。当期分は' + yen(paid) + '－' + yen(pre) + '＝' + money(paid - pre) + '。');
+        if (q.table.inputCells.includes('debitAccount')) {
+          formula.push('科目名は保険の内容が分かる名称で、資産の増加と費用の減少を表そう。');
+          proof.push('借方は前払保険料、貸方は保険料。支払いは済んでいる。');
+        }
+      }
+      if (asset) {
+        const cost = asset.取得原価;
+        find.push('台帳で備品の取得時期、取得原価、残存価額と耐用年数を確認しよう。');
+        change.push('期首から1年分を費用にする。間接法では備品の取得原価を残し、償却した額を別に記録する。');
+        formula.push('当期の償却額＝（取得原価－残存価額）÷耐用年数。初年度の期末簿価は取得原価から当期分を引く。');
+        proof.push('償却額は' + yen(cost) + '÷' + asset.耐用年数 + '＝' + money(dep) + '。期末簿価は' + yen(cost) + '－' + yen(dep) + '＝' + money(book) + '。');
+        if (id === 'D007') {
+          formula.push('控除勘定は資産名を付けない共通の科目名で記入しよう。');
+          proof.push('償却した額を減価償却累計額の貸方に積み上げる。');
+        }
+      }
+      if (record) {
+        const correct = insurance ? pre : book;
+        formula.push('帳簿の記録額から、今求めた正しい額を引こう。');
+        proof.push('過大額は' + yen(record.誤記帳額) + '－' + yen(correct) + '＝' + money(record.誤記帳額 - correct) + '。');
+      }
+      return plan(find.join(''), change.join(''), formula.join(''), proof.join(''),
+        key => ({
+          insurance_adjustment:'振り替えるのは次期の分だけだ。当期に残る費用と区別しよう。',
+          insurance_expense_after:'当期に残す額と翌期へ送る額を足し、契約の支払額と一致するか確かめよう。',
+          overstatement:'正しい金額と誤記帳額を比べよう。過大額は、その二つの差額だ。',
+          contraAccount:'費用の科目と、過年度からの償却分も蓄積する控除勘定を区別しよう。',
+          depreciation_expense:'取得時期は期首だ。残存価額を引いた額を耐用年数で均等に配分しよう。',
+          equipment_book_value_after:'償却後に残る価値を求める欄だ。当期の償却額を足し戻すと取得原価になる。'
+        })[key] || '前払いで増える権利と減る費用を分け、借方と貸方を確認しよう。');
+    }
+
+    if (q.type === 'financial_statement') {
+      const given = section => rows.filter(r => r.section === section && typeof r.amount === 'number');
+      const sum = list => list.reduce((n, r) => n + r.amount, 0);
+      const names = list => list.map(r => r.account).join('、');
+      const equation = list => list.map(r => yen(r.amount)).join('＋');
+      const left = given('資産'), debts = given('負債'), equity = given('純資産');
+      const assets = sum(left), liabilities = sum(debts), capital = sum(equity);
+      const net = left.some(r => r.account === '備品（純額）');
+      return plan(
+        '資産、負債、純資産の区切りを見て、金額が分かっている行だけを先に集計しよう。',
+        (net ? '備品はすでに純額だ。' : '') + '資産から負債を差し引いた残りが純資産で、そこには資本金も含まれる。',
+        '繰越利益剰余金＝資産合計－負債合計－資本金。求めた額を右側に足し戻して左右を照合しよう。',
+        '資産は' + equation(left) + '＝' + money(assets) + '。負債は' + equation(debts) + '＝' + money(liabilities) + '。繰越利益剰余金は' +
+          yen(assets) + '－' + yen(liabilities) + '－' + yen(capital) + '＝' + money(assets - liabilities - capital) + '。負債・純資産合計は' + money(assets) + '。',
+        key => key === 'retainedEarnings' ? '純資産全体から、すでに金額の分かっている資本金を差し引こう。'
+          : key === 'assetsTotal' ? names(left) + 'の' + left.length + '項目を足そう。' +
+            (net ? '備品の償却分をもう一度引く必要はない。' : '支払い済みでも、翌期分の保険料は資産に含める。')
+          : '負債の' + names(debts) + 'に、純資産の' + names(equity) + 'と、求めた繰越利益剰余金を足そう。');
+    }
+
+    if (id === 'C004' || id === 'C005') {
+      const loan = id === 'C004';
+      return plan(
+        '3月1日の残高を出発点にしよう。次に、' + (loan ? '2日の借入れ' : '5日の備品購入') + 'が現金と利益のどちらに影響するか考える。',
+        loan ? '借入れで現金と返済義務が増える。返す必要のあるお金を売上と同じように扱えるだろうか。'
+          : '備品の購入で現金は減るが、備品という資産が残る。今月は償却を考えない条件だ。',
+        '月末現金＝月初現金＋入金－出金。商品はすべて売れたので、利益は売上から仕入額と通信費を引こう。',
+        loan ? '利益は170,000－102,000－24,000＝44,000円。現金は340,000＋100,000＋44,000＝484,000円。借入額は利益に含めない。'
+          : '利益は175,000－105,000－25,000＝45,000円。現金は350,000－120,000＋45,000＝275,000円。備品購入額は今月の費用に含めない。',
+        key => key === 'profit' ? '月初の残高と' + (loan ? '返済義務を伴う入金' : '備品への支出') + 'を損益の計算に入れていないか確認しよう。'
+          : '月初の現金に、利益には含めなかった' + (loan ? '借入金の入金' : '備品購入による出金') + 'も反映しよう。');
+    }
+    return null;
+  }
+
+  function coachingFor(q, mode) {
+    return lessonFor(q, mode) || tableCoaching(q, mode);
+  }
+
+  function explanationText(question) {
+    const text = String(question.explanation || '');
+    if (question.category === '商品有高帳') return text.replaceAll('払出単価内訳円', '単価別の内訳');
+    if (question.category === '固定資産台帳') return text.replaceAll('使用月数を掛けて当期減価償却費', '使用月数を掛けて12で割り、当期減価償却費');
+    return text;
+  }
+
   function practiceReview(q, answer, guide, score) {
+    if (guide.revisit) {
+      const bad = score.details?.find(item => !item.correct);
+      if (!bad) return guide.locate;
+      if (!String(answer?.cells?.[bad.cellId] ?? '').trim())
+        return 'まず空欄を確認しよう。' + guide.locate;
+      return guide.revisit(bad.cellId, bad.actual, score.details);
+    }
     if (q.id === 'L029') {
       const cell = id => score.details?.find(item => item.cellId === id);
       if (cell('r3_amount')?.actual === 36000)
@@ -617,7 +876,7 @@
       this.fullDraftQuestion = null;
       this.questionMode = mode;
       const guide = lessonFor(question, mode);
-      this.practiceHint = guide;
+      this.practiceHint = guide || tableCoaching(question, mode);
       const hintSupport = this.byId('protected-learning'); if (hintSupport) hintSupport.hidden = mode === 'exam';
       const answerAccounts = new Set(question.type === 'journal'
         ? [...(question.answer?.debit || []), ...(question.answer?.credit || [])].map(item => item.account).filter(Boolean)
@@ -1354,7 +1613,7 @@
         const item = this.document.createElement('li'); item.textContent = message; list.append(item);
       });
       panel.append(heading, lead, list);
-      const guide = lessonFor(question, this.questionMode);
+      const guide = coachingFor(question, this.questionMode);
       if (guide) {
         const review = this.document.createElement('p');
         review.className = 'practice-review';
@@ -2094,7 +2353,7 @@
     appendAuthoredExplanation(question, container, authoredOnly = false) {
       if (question.npcDialogue) { const dialogue = this.document.createElement('blockquote'); dialogue.className = 'npc-dialogue'; dialogue.textContent = question.npcDialogue; container.append(dialogue); }
       if (question.type === 'journal' && question.answer) { const badges = this.document.createElement('div'); badges.className = 'explanation-accounts'; [...question.answer.debit, ...question.answer.credit].forEach(item => badges.append(this.accountLabel(item.account))); container.append(badges); }
-      let explanation = String(question.explanation || '');
+      let explanation = explanationText(question);
       if (authoredOnly) {
         const markers = ['【この問題への当てはめ】','【使用する資料】'].map(marker => explanation.indexOf(marker)).filter(index => index >= 0);
         if (markers.length) explanation = explanation.slice(0, Math.min(...markers)).trimEnd();
@@ -2185,7 +2444,7 @@
         ? '正解です。この問題の処理と答えの根拠を確認しましょう。'
         : 'この問題の処理と答えの根拠を確認しましょう。回答との差だけで、間違えた原因は断定できません。';
       container.append(lead);
-      const guide = lessonFor(question, this.questionMode);
+      const guide = coachingFor(question, this.questionMode);
       if (guide) {
         const reason = this.document.createElement('p');
         reason.className = 'practice-reason';
@@ -2271,7 +2530,7 @@
       }
       const fallback = this.document.createElement('p');
       fallback.className = 'exam-review-explanation';
-      fallback.textContent = String(question.explanation || '');
+      fallback.textContent = explanationText(question);
       return fallback;
     }
     examResult(review, questions, history, achievement = {}) {
