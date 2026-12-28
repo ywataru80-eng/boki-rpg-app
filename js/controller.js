@@ -1400,7 +1400,7 @@
         ? 'このモードには条件に一致する問題がありません。'
         : `${count}問を表示しています。`;
       const currentStoryId = storyIds.includes(this.model.state.currentQuestionId) ? this.model.state.currentQuestionId : null;
-      const nextId = (currentStoryId && !this.model.state.answeredIds.includes(currentStoryId) ? currentStoryId : null) || storyIds.find(id => !this.model.state.answeredIds.includes(id)) || currentStoryId || storyIds[0];
+      const nextId = (currentStoryId && (this.model.state.drafts?.[currentStoryId] || !this.model.state.answeredIds.includes(currentStoryId)) ? currentStoryId : null) || storyIds.find(id => !this.model.state.answeredIds.includes(id)) || currentStoryId || storyIds[0];
       const next = this.questions[nextId]; const chapterIds = storyIds.filter(id => this.questions[id].chapter === next.chapter);
       this.document.getElementById('resume-scene').textContent = `第${next.chapter}章｜${next.scene}`;
       this.document.getElementById('resume-task').textContent = `次の仕事「${preview(next).question}」`;
@@ -1460,7 +1460,7 @@
       else if (mode === 'training') ids = this.learningIds().filter(id => this.questions[id].type !== 'journal');
       else if (mode === 'review') ids = this.reviewIds();
       else if (mode === 'exam') ids = this.model.state.examSession?.ids || [];
-      if (current && ids.includes(current) && (mode === 'exam' || !answered.has(current))) return current;
+      if (current && ids.includes(current) && (mode === 'exam' || this.model.state.drafts?.[current] || !answered.has(current))) return current;
       if (mode === 'exam') return this.unansweredExamIds()[0] || null;
       if (mode === 'review') return ids[0] || null;
       const firstUnanswered = ids.find(id => !answered.has(id));
@@ -1484,7 +1484,31 @@
       const session = this.model.state.examSession;
       if (this.model.state.mode !== 'exam' || !session || !this.model.validExamSession?.(session) || !session.ids.includes(id)) return false;
       }
-      if (!this.questions[id] || (this.model.state.mode === 'exam' && !this.modeIds().includes(id))) return; if (options.fresh === true) this.model.clearDraft?.(id); this.resetCalculator(); this.submitting = false; this.learningFlow = this.model.state.mode === 'exam' ? null : { questionId:id, phase:'I', hintStage:0, retryCount:0, nextConsumed:false, gameOverPending:false, gameOverDispatched:false }; this.currentId = id; this.learningObservationNumber = this.model.nextLearningObservation?.(id); this.questionStartedAt = Date.now(); this.reviewSourceId = this.model.state.mode === 'review' ? (this.reviewMappings.get(id)?.sourceQuestionId || (this.model.dueReviewIds().includes(id) ? id : null)) : null; const alreadySaved = this.model.state.mode === 'exam' && options.persistedExamSession && options.persistedExamSession === this.model.state.examSession && options.fresh !== true && this.model.state.currentQuestionId === id; this.model.state.currentQuestionId = id; if (!alreadySaved) this.model.save(); this.view.resetLearningSurfaces?.(); this.view.storyDecisionRenderedForQuestionId = null; this.view.storyDecisionPreviousBox = null; this.view.storyDecisionEligible = this.model.state.mode === 'story' && !(this.model.state.answeredIds || []).includes(id); this.view.renderQuestion(this.questions[id], this.model.state.drafts[id], this.model.state.mode); this.view.setAnswerMode?.('initial'); this.view.show('view-question'); this.document.getElementById('question-filters').hidden = true; this.document.getElementById?.('q-text')?.focus(); const status = this.document.getElementById('save-status'); if (status && this.model.isUnverified?.('drafts',id)) status.textContent = '旧版の未検証の途中入力です。編集でき、回答時に内容を確認します。'; if (status && this.reviewSourceId && this.model.isUnverified?.('reviewSchedule',this.reviewSourceId)) status.textContent = '旧版の復習予定は未検証です。今回の回答から予定を再評価します。過去の復習段階の達成や追加報酬は確定しません。'; }
+      if (!this.questions[id] || (this.model.state.mode === 'exam' && !this.modeIds().includes(id))) return; if (options.fresh === true) this.model.clearDraft?.(id); this.resetCalculator(); this.submitting = false; this.learningFlow = this.model.state.mode === 'exam' ? null : { questionId:id, phase:'I', hintStage:0, retryCount:0, nextConsumed:false, gameOverPending:false, gameOverDispatched:false }; this.currentId = id;
+      // Reopen the hint UI at the beginning. Keep the strongest support used
+      // on this particular unfinished answer, independently of the visible step.
+      const priorStage = this.model.state.drafts?.[id]?.usedHintStage;
+      if (this.year === 'FY2026' && this.learningFlow && (priorStage === 1 || priorStage === 2))
+        this.learningFlow.usedHintStage = priorStage;
+      this.learningObservationNumber = this.model.nextLearningObservation?.(id); this.questionStartedAt = Date.now(); this.reviewSourceId = this.model.state.mode === 'review' ? (this.reviewMappings.get(id)?.sourceQuestionId || (this.model.dueReviewIds().includes(id) ? id : null)) : null; const alreadySaved = this.model.state.mode === 'exam' && options.persistedExamSession && options.persistedExamSession === this.model.state.examSession && options.fresh !== true && this.model.state.currentQuestionId === id; this.model.state.currentQuestionId = id; if (!alreadySaved) this.model.save(); this.view.resetLearningSurfaces?.(); this.view.storyDecisionRenderedForQuestionId = null; this.view.storyDecisionPreviousBox = null; this.view.storyDecisionEligible = this.model.state.mode === 'story' && !(this.model.state.answeredIds || []).includes(id); this.view.renderQuestion(this.questions[id], this.model.state.drafts[id], this.model.state.mode); this.view.setAnswerMode?.('initial'); this.view.show('view-question'); this.document.getElementById('question-filters').hidden = true; this.document.getElementById?.('q-text')?.focus(); const status = this.document.getElementById('save-status');
+      if (status) {
+        status.textContent = '';
+        status.classList?.remove?.('storage-error');
+      }
+      if (status && this.model.isUnverified?.('drafts',id)) status.textContent = '旧版の未検証の途中入力です。編集でき、回答時に内容を確認します。';
+      if (status && this.reviewSourceId && this.model.isUnverified?.('reviewSchedule',this.reviewSourceId)) status.textContent = '旧版の復習予定は未検証です。今回の回答から予定を再評価します。過去の復習段階の達成や追加報酬は確定しません。';
+      if (status && this.learningFlow?.usedHintStage && !this.model.isUnverified?.('drafts',id) &&
+          !(this.reviewSourceId && this.model.isUnverified?.('reviewSchedule',this.reviewSourceId)))
+        status.textContent = 'この答案ではヒント' + priorStage + 'まで確認済みです。';
+    }
+    static draftWithSupport(controller, answer) {
+      const flow = controller.learningFlow;
+      const stage = flow?.usedHintStage;
+      if (controller.year === 'FY2026' && controller.model.state.mode !== 'exam' &&
+          flow?.questionId === controller.currentId && (stage === 1 || stage === 2))
+        return { ...answer, usedHintStage:stage };
+      return answer;
+    }
     saveDraft(message) {
       if (!this.currentId) return false;
       if (this.model.state.mode !== 'exam' && ['W','R'].includes(this.learningFlow?.phase)) {
@@ -1492,7 +1516,8 @@
         if (message) { const status = this.document.getElementById('save-status'); status.textContent = '練習中の入力はこの画面だけで保持され、端末には保存されません。'; status.classList.remove('storage-error'); }
         return false;
       }
-      const saved = this.model.setDraft(this.currentId, this.view.readAnswer(this.questions[this.currentId], { draft: true })); if (message) { const status = this.document.getElementById('save-status'); status.textContent = saved ? '入力内容を保存しました。' : '端末へ保存できません。内容はこのセッション中のみ保持されます。'; status.classList.toggle('storage-error', !saved); } return saved;
+      const draft = this.view.readAnswer(this.questions[this.currentId], { draft: true });
+      const saved = this.model.setDraft(this.currentId, Controller.draftWithSupport(this, draft)); if (message) { const status = this.document.getElementById('save-status'); status.textContent = saved ? '入力内容を保存しました。' : '端末へ保存できません。内容はこのセッション中のみ保持されます。'; status.classList.toggle('storage-error', !saved); } return saved;
     }
     submit() {
       if (this.submitting || !this.currentId || !this.questions[this.currentId]) return;
@@ -1532,7 +1557,9 @@
           onConfirm:() => {
             if (this.currentId !== id || this.model.state.mode !== mode || this.model.state.examSession !== session ||
                 JSON.stringify(this.view.readAnswer(question)) !== JSON.stringify(answer)) return;
-            if (this.model.approveDraft(id,answer)) this.submit();
+            // Approval is durable before the graded transaction starts. A failed
+            // transaction must restore the hint evidence with the approved draft.
+            if (this.model.approveDraft(id,Controller.draftWithSupport(this, answer))) this.submit();
             else this.view.showNotice('確認内容を保存できませんでした。入力を保持しています。',{title:'保存できません'});
           }
         });
@@ -1552,7 +1579,8 @@
       if (this.model.state.mode === 'exam' && this.isExamExpired(Date.now(), this.model.state.examSession)) {
         this.model.state.examSession.status = 'EXPIRED'; this.model.refreshEvidenceIntegrity?.(); this.finishExam(true); return;
       }
-      const support = this.learningFlow?.hintStage ? `hint-${this.learningFlow.hintStage}` : 'none';
+      const stageUsed = Math.max(this.learningFlow?.hintStage || 0, this.learningFlow?.usedHintStage || 0);
+      const support = stageUsed ? `hint-${stageUsed}` : 'none';
       const previousProgress = { level:this.rpg.level, role:this.rpg.role };
       let rewardOutcome;
       const saved = Controller.prototype.learningTransaction.call(this, () => {
@@ -1638,7 +1666,22 @@
       const authored = this.year === 'FY2027' && this.model?.state?.mode !== 'exam' &&
         Array.isArray(question.hintStages) && question.hintStages.length === 2 ? question.hintStages[stage-1] : null;
       const text = typeof authored === 'string' && authored.trim() ? authored : Controller.hintText(context, stage);
-      this.view.renderHint(stage, text, context); return true;
+      this.view.renderHint(stage, text, context);
+      if (this.year === 'FY2026' && this.model?.state?.drafts && stage > (flow.usedHintStage || 0)) {
+        flow.usedHintStage = stage;
+        // A hint may be the final interaction before closing the page.
+        // Keep raw cells and legacy provenance. Never approve a draft here.
+        const draft = this.model.state.drafts[this.currentId] ??
+          this.view.readAnswer(question, { draft:true });
+        if (!this.model.setDraft(this.currentId, { ...draft, usedHintStage:stage })) {
+          const status = this.document.getElementById('save-status');
+          if (status) {
+            status.textContent = 'ヒントの利用を保存できませんでした。画面を閉じる前に保存し直してください。';
+            status.classList.add('storage-error');
+          }
+        }
+      }
+      return true;
     }
     beginCoachingRetry() {
       const flow = this.learningFlow; if (!flow || !['W','R'].includes(flow.phase)) return false;
