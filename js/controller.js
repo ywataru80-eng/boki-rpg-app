@@ -331,6 +331,13 @@
       // learningIds before start() can display or persist a transfer item.
       if (explicitQuestion && mode !== 'exam' && this.year === 'FY2026' &&
           Controller.prototype.examCandidateIds.call(this).includes(route.questionId)) return;
+      // A saved URL may outlive a review assignment. Use the same due
+      // selection as the review list, including the assigned variant ID.
+      if (explicitQuestion && this.year === 'FY2026' && mode !== 'exam') {
+        if (mode === 'review') {
+          if (!this.modeIds().includes(route.questionId)) return;
+        } else if (this.questions[route.questionId].learningRole === 'review') return;
+      }
       if (explicitQuestion && this.questions[route.questionId] && (mode !== 'exam' || this.modeIds().includes(route.questionId))) { this.start(route.questionId); return; }
       if (!routeMode && !explicitQuestion) this.offerResume(mode);
     }
@@ -1571,7 +1578,9 @@
       }
       this.submitting = true;
       if (this.model.state.mode === 'exam' && this.isExamExpired()) { this.model.state.examSession.status = 'EXPIRED'; this.model.refreshEvidenceIntegrity?.(); this.finishExam(true); return; }
-      const score = root.GradingEngine.grade(question, answer);
+      const gradingAnswer = question.type === 'worksheet' && this.year === 'FY2026' && this.model.state.mode !== 'exam'
+        ? this.view.worksheetAnswerForGrading?.(question, answer) ?? answer : answer;
+      const score = root.GradingEngine.grade(question, gradingAnswer);
       if (this.model.state.mode !== 'exam' && this.learningFlow?.phase === 'R') return this.finishCoachingRetry(question, answer, score);
       const answeredAt = Date.now(); const responseMs = Math.max(0, answeredAt - (Number.isFinite(this.questionStartedAt) ? this.questionStartedAt : answeredAt));
       const reviewStage = this.reviewSourceId ? this.model.state.reviewSchedule[this.reviewSourceId]?.stage ?? null : null;
