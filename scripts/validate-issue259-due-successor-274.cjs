@@ -3,6 +3,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),cp=require('node:child_process'),crypto=require('node:crypto');
 const BASE='332c72f0d61c839d5f1a2803472e47752a46301e', GEN='reports/auto-gate/audit-locks/phase-b-generation-238.json';
 const expected=Object.freeze({
+  "tests/form-a.browser.test.js": "f3ce503673be5cd6eee1d0aa69b7fd1ac288156d93f618c9ab38f072b217215b",
+  ".github/workflows/visual-gate.yml": "71b966b6238e8aa36ca50116980b42359185bf283b6d05571cdc599a7af48c34",
   ".github/visual/migration-release.cjs": "60f7b69bc15fd8bd8bbfcacac886ca6eff46e74e94dc48461c6871e8a943b344",
   ".github/workflows/question-quality-ledger-audit.yml": "b9ae2ff0d6ec2cb02806f89809ba4cee7fc14bf5b1a8f830f52b2945a4910c31",
   "form-a.html": "34c0d3a54aa8615b6919e891592ea61799cb88ee2c64ad381200f684d7cfb0c0",

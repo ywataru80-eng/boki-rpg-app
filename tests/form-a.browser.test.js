@@ -17,7 +17,20 @@ async function protectedKeys(page){assert(await page.evaluate(()=>['boki-rpg-pro
    // CSS env() readings to exercise the production cascade with explicit insets.
    for(const viewport of [{width:390,height:844},{width:844,height:390}]){
     const insets={top:44,right:59,bottom:34,left:59},c=await browser.newContext({viewport,serviceWorkers:'block'});
-    await c.route('**/css/form-a.css*',async route=>{const response=await route.fetch(),css=(await response.text()).replace(/env\(safe-area-inset-(top|right|bottom|left)\)/g,(_,edge)=>insets[edge]+'px');await route.fulfill({response,body:css});});
+    await c.route('**/css/form-a.css*',async route=>{
+      // Only retry a reset of the local, read-only CSS request. HTTP errors
+      // and wrong stylesheets must fail even when the viewport is wide.
+      assert.equal(route.request().method(),'GET');
+      const response=await route.fetch({maxRetries:1});
+      assert.equal(response.status(),200);
+      assert.match(response.headers()['content-type'],/^text\/css(?:;|$)/i);
+      const edges=new Set();
+      const css=(await response.text()).replace(/env\(safe-area-inset-(top|right|bottom|left)\)/g,(_,edge)=>{
+        edges.add(edge);return insets[edge]+'px';
+      });
+      assert.deepStrictEqual([...edges].sort(),Object.keys(insets).sort());
+      await route.fulfill({response,body:css});
+    });
     const p=await c.newPage();await open(p,url);await p.locator('#start').click();await p.locator('#exercise').waitFor({state:'visible'});
     const metrics=await p.evaluate(()=>{const style=getComputedStyle(document.querySelector('main'));return {padding:Object.fromEntries(['top','right','bottom','left'].map(edge=>[edge,parseFloat(style.getPropertyValue('padding-'+edge))])),overflow:document.documentElement.scrollWidth>innerWidth,controls:[...document.querySelectorAll('header a,#exercise input,#exercise select,#submit')].map(e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right};})};});
     for(const edge of Object.keys(insets))assert(metrics.padding[edge]>=insets[edge],engine+' '+viewport.width+' safe-area '+edge);
