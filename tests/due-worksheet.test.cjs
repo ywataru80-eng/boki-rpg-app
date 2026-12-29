@@ -116,3 +116,28 @@ for(const [id,canonical,spellings] of cases){
 }
 a.equal(checked,36);
 console.log('PASS worksheet diagnosis, original answers and retry cells',{checked});
+
+// The two suggestions and the desk are not explicit "start over" actions.
+// Keep a saved answer and its hint history, even if another ID is current.
+const node=tag=>({tag,dataset:{},children:[],append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items}});
+const buttons=el=>[...(el.tag==='button'?[el]:[]),...el.children.flatMap(buttons)];
+const panels={'story-recommendations':node('section'),'training-recommendations':node('section'),'rpg-mission':node('section')};
+const saved=Object.freeze({cells:{r2_balance:'1,234',r3_balance:''},usedHintStage:2});
+const state={mode:'desk',currentQuestionId:'J001',drafts:{L001:saved}};
+const advice=Object.assign(Object.create(AppController.prototype),{
+ year:'FY2026',questions:q,document:{getElementById:id=>panels[id],createElement:node},
+ model:{state,save(){return true},dueReviewIds(){return []},priorityStudyIds(){return ['L001','L002']},
+   studyPriority(){return {tier:5,reasons:[]}},learningMastery(){return {state:'未着手'}}},
+ storyIds(){return ['L001','L002']},learningIds(){return ['L001','L002']},rpg:{level:1,role:'経理見習い'},
+ start(id,options){a.equal(options.fresh,id!=='L001');if(options.fresh)delete state.drafts[id]}
+});
+for(const mode of ['story','training']){
+ a(advice.renderStudyRecommendations(mode));
+ const [resume,first]=buttons(panels[mode+'-recommendations']);
+ a.equal(resume.dataset.questionId,'L001');a.notEqual(resume.dataset.startFresh,'true');a.match(resume.textContent,/続き/);
+ a.equal(first.dataset.questionId,'L002');a.equal(first.dataset.startFresh,'true');
+}
+a(advice.renderRpgMission());a.match(buttons(panels['rpg-mission'])[0].textContent,/続き/);
+a(advice.startRpgMission('L001'));a(advice.startRpgMission('L002'));
+a.equal(state.drafts.L001,saved);a.equal(advice.startRpgMission(pool[0]),false);
+console.log('PASS preserve saved answers in both recommendations and the RPG mission');

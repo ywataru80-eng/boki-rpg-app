@@ -1115,7 +1115,8 @@
         make('small', 'rpg-mission-role', `現在：Lv.${this.rpg.level} ${this.rpg.role}`)
       );
 
-      const button = make('button', '', mission.kind === 'review' ? '復習モードへ' : 'この仕事に挑む');
+      const resume = this.year === 'FY2026' && this.model.state.drafts?.[mission.id];
+      const button = make('button', '', mission.kind === 'review' ? '復習モードへ' : resume ? '続きから解く' : 'この仕事に挑む');
       button.type = 'button';
       if (mission.kind === 'review') {
         button.dataset.action = 'mode';
@@ -1137,7 +1138,7 @@
       if (!mode) return false;
       this.model.state.mode = mode;
       this.model.save();
-      this.start(id, { fresh:true });
+      this.start(id, { fresh:!(this.year === 'FY2026' && this.model.state.drafts?.[id]) });
       return true;
     }
     rewardLearningOutcome({ question, score, beforePriority = null, afterPriority = null, reviewSourceId = null, reviewStage = null, reviewCompleted = false } = {}) {
@@ -1373,11 +1374,13 @@
           make('p', 'study-recommendation-reason', priority.reasons.join('・')),
           make('small', 'study-recommendation-mastery', `習熟度：${priority.mastery?.state || '未着手'}`)
         );
-        const button = make('button', '', 'この問題を解く');
+        // Only the list explicitly offers to discard a draft and start over.
+        const resume = this.year === 'FY2026' && this.model.state.drafts?.[id];
+        const button = make('button', '', resume ? '続きから解く' : 'この問題を解く');
         button.type = 'button';
         button.dataset.action = 'start';
         button.dataset.questionId = id;
-        button.dataset.startFresh = 'true';
+        if (!resume) button.dataset.startFresh = 'true';
         card.append(copy, button);
         list.append(card);
       });
