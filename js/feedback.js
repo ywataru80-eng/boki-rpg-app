@@ -173,8 +173,11 @@
   function cellInfo(question, id) {
     if (!question?.table) return { label:question?.category || '回答欄', column:'回答欄' };
     const fixedLabels = { debitAccount:'訂正仕訳の借方科目', debitAmount:'訂正仕訳の借方金額', creditAccount:'訂正仕訳の貸方科目', creditAmount:'訂正仕訳の貸方金額', total_debit:'借方合計', total_credit:'貸方合計', netIncome:'当期純利益' };
-    if (fixedLabels[id]) return { label:fixedLabels[id], column:'回答欄' };
     const metadataLabel = question.table.inputMetadata?.[id]?.label;
+    // Worksheet adjustments share IDs with correction entries, not their labels.
+    if (question.type === 'worksheet' && metadataLabel && (id === 'debitAccount' || id === 'creditAccount'))
+      return { label:String(metadataLabel), column:'回答欄' };
+    if (fixedLabels[id]) return { label:fixedLabels[id], column:'回答欄' };
     if (metadataLabel) return { label:String(metadataLabel), column:'回答欄' };
     const index = question.table.inputCells.indexOf(id); let cursor = -1;
     for (const row of question.table.rows) for (const [column, value] of Object.entries(row)) if (value === '入力' && ++cursor === index) {
@@ -233,8 +236,14 @@
     financial_statement:'収益－売上原価－費用で利益を計算し、資産・負債・純資産は貸借対照表へ分類します。',
     comprehensive:'資料ごとに仕訳し、転記、集計、決算整理の順に処理して各段階の貸借一致を確認します。'
   }[question.type] || '資料、会計ルール、計算式、転記先の順に確認します。');
-  function diagnoseTable(question, answer) {
-    return Object.entries(question.answer.cells).filter(([id, expected]) => !sameValue(answer?.cells?.[id], expected)).map(([id, expected], index) => {
+  function diagnoseTable(question, answer, score) {
+    // Grading may accept a spelling different from the displayed response.
+    // Keep comparing raw answers for older callers without cell-level scores.
+    const details = Array.isArray(score?.details) ? score.details : [];
+    return Object.entries(question.answer.cells).filter(([id, expected]) => {
+      const decision = details.find(detail => detail?.cellId === id)?.correct;
+      return typeof decision === 'boolean' ? !decision : !sameValue(answer?.cells?.[id], expected);
+    }).map(([id, expected], index) => {
       const actual = answer?.cells?.[id]; const normalized = normalize(actual); const numeric = normalized !== '' && Number.isFinite(Number(normalized)); const semanticType = cellSemanticType(question, id); const shown = actual == null || String(actual).trim() === '' ? '未入力' : (typeof expected === 'number' ? (numeric ? formatValue(Number(normalized), semanticType) : `入力値「${String(actual)}」`) : `「${actual}」`); const label = humanLabel(question, id); const correct = typeof expected === 'number' ? formatValue(expected, semanticType) : `「${expected}」`;
       const rule = question.type === 'ledger' && index > 0 ? '' : typeRule(question);
       return entry('cell', `${label}を見直します`, `${label}は${shown}ではなく${correct}です。${rule}`, derivation(question, id, expected, shown), `「${label}」の意味を確認し、根拠となる資料と計算式を照合して${correct}を記入します。`, `${question.type}:${label}`);
@@ -242,7 +251,7 @@
   }
   function diagnoseWrongAnswer(question, answer, score) {
     if (!question || score?.correct) return [];
-    const diagnostics = question.type === 'journal' ? diagnoseJournal(question, answer || {}) : question.type === 'correction' ? diagnoseCorrection(question, answer || {}) : diagnoseTable(question, answer || {});
+    const diagnostics = question.type === 'journal' ? diagnoseJournal(question, answer || {}) : question.type === 'correction' ? diagnoseCorrection(question, answer || {}) : diagnoseTable(question, answer || {}, score);
     return diagnostics.length ? diagnostics : [entry('general', '正解との差を確認します', '入力した科目・金額・位置の組合せが会計処理と一致していません。', context(question), typeRule(question))];
   }
   return Object.freeze({ diagnoseWrongAnswer, MISCONCEPTIONS, humanLabel, ledgerGuidance, transactionReason, cellSemanticType, formatValue });

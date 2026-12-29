@@ -650,8 +650,9 @@
         formula.push('次期分＝支払額÷' + divisor + '。当期分は支払額から次期分を引く。');
         proof.push('次期分は' + yen(paid) + '÷' + divisor + '＝' + money(pre) + '。当期分は' + yen(paid) + '－' + yen(pre) + '＝' + money(paid - pre) + '。');
         if (q.table.inputCells.includes('debitAccount')) {
-          formula.push('科目名は保険の内容が分かる名称で、資産の増加と費用の減少を表そう。');
-          proof.push('借方は前払保険料、貸方は保険料。支払いは済んでいる。');
+          formula.push('支払い済みの次期分に注目しよう。資産の増加と費用の減少は、それぞれどちら側に書くかな。');
+          proof.push('借方は前払保険料、貸方は保険料。支払いは済んでいる。この問題では借方の「前払費用」も正解だ。');
+          if (id === 'D009') proof.push('貸方は「支払保険料」と書いてもよい。');
         }
       }
       if (asset) {
@@ -661,8 +662,8 @@
         formula.push('当期の償却額＝（取得原価－残存価額）÷耐用年数。初年度の期末簿価は取得原価から当期分を引く。');
         proof.push('償却額は' + yen(cost) + '÷' + asset.耐用年数 + '＝' + money(dep) + '。期末簿価は' + yen(cost) + '－' + yen(dep) + '＝' + money(book) + '。');
         if (id === 'D007') {
-          formula.push('控除勘定は資産名を付けない共通の科目名で記入しよう。');
-          proof.push('償却した額を減価償却累計額の貸方に積み上げる。');
+          formula.push('今年の費用と、備品を使い始めてからの償却額を積み上げる勘定を区別しよう。');
+          proof.push('償却した額を減価償却累計額の貸方に積み上げる。この問題では資産名を付けた「備品減価償却累計額」も正解だ。');
         }
       }
       if (record) {
@@ -1516,6 +1517,20 @@
       if (question.type !== 'journal') return this.readAnswer(question);
       const side = name => [...this.document.querySelectorAll(`.${name}-account`)].map((account,index)=>({account:account.value,amount:this.document.querySelectorAll(`.${name}-amount`)[index].value.trim()})).filter(row=>row.account||row.amount);
       return {debit:side('debit'),credit:side('credit')};
+    }
+    // JCCI 2022 account list, pp. 2 and 4. Only these practice prompts
+    // leave the account name open. Never overwrite a draft, the displayed
+    // response or correct cells carried into a coaching retry.
+    worksheetAnswerForGrading(question, answer) {
+      if (question.type !== 'worksheet' || !answer?.cells || !isPractice(question, this.questionMode)) return answer;
+      const id = question.id, cells = { ...answer.cells };
+      if ((id === 'D003' || id === 'D009') && cells.debitAccount?.trim?.() === '前払費用')
+        cells.debitAccount = '前払保険料';
+      if (id === 'D009' && cells.creditAccount?.trim?.() === '支払保険料')
+        cells.creditAccount = '保険料';
+      if (id === 'D007' && cells.contraAccount?.trim?.() === '備品減価償却累計額')
+        cells.contraAccount = '減価償却累計額';
+      return { ...answer, cells };
     }
     readAnswer(question, { draft = false } = {}) {
       if (question.type !== 'journal') {

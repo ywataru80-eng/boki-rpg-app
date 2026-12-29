@@ -331,6 +331,13 @@
       // learningIds before start() can display or persist a transfer item.
       if (explicitQuestion && mode !== 'exam' && this.year === 'FY2026' &&
           Controller.prototype.examCandidateIds.call(this).includes(route.questionId)) return;
+      // A saved URL may outlive a review assignment. Use the same due
+      // selection as the review list, including the assigned variant ID.
+      if (explicitQuestion && this.year === 'FY2026' && mode !== 'exam') {
+        if (mode === 'review') {
+          if (!this.modeIds().includes(route.questionId)) return;
+        } else if (this.questions[route.questionId].learningRole === 'review') return;
+      }
       if (explicitQuestion && this.questions[route.questionId] && (mode !== 'exam' || this.modeIds().includes(route.questionId))) { this.start(route.questionId); return; }
       if (!routeMode && !explicitQuestion) this.offerResume(mode);
     }
@@ -1108,7 +1115,8 @@
         make('small', 'rpg-mission-role', `現在：Lv.${this.rpg.level} ${this.rpg.role}`)
       );
 
-      const button = make('button', '', mission.kind === 'review' ? '復習モードへ' : 'この仕事に挑む');
+      const resume = this.year === 'FY2026' && this.model.state.drafts?.[mission.id];
+      const button = make('button', '', mission.kind === 'review' ? '復習モードへ' : resume ? '続きから解く' : 'この仕事に挑む');
       button.type = 'button';
       if (mission.kind === 'review') {
         button.dataset.action = 'mode';
@@ -1130,7 +1138,7 @@
       if (!mode) return false;
       this.model.state.mode = mode;
       this.model.save();
-      this.start(id, { fresh:true });
+      this.start(id, { fresh:!(this.year === 'FY2026' && this.model.state.drafts?.[id]) });
       return true;
     }
     rewardLearningOutcome({ question, score, beforePriority = null, afterPriority = null, reviewSourceId = null, reviewStage = null, reviewCompleted = false } = {}) {
@@ -1366,11 +1374,13 @@
           make('p', 'study-recommendation-reason', priority.reasons.join('・')),
           make('small', 'study-recommendation-mastery', `習熟度：${priority.mastery?.state || '未着手'}`)
         );
-        const button = make('button', '', 'この問題を解く');
+        // Only the list explicitly offers to discard a draft and start over.
+        const resume = this.year === 'FY2026' && this.model.state.drafts?.[id];
+        const button = make('button', '', resume ? '続きから解く' : 'この問題を解く');
         button.type = 'button';
         button.dataset.action = 'start';
         button.dataset.questionId = id;
-        button.dataset.startFresh = 'true';
+        if (!resume) button.dataset.startFresh = 'true';
         card.append(copy, button);
         list.append(card);
       });
@@ -1571,7 +1581,9 @@
       }
       this.submitting = true;
       if (this.model.state.mode === 'exam' && this.isExamExpired()) { this.model.state.examSession.status = 'EXPIRED'; this.model.refreshEvidenceIntegrity?.(); this.finishExam(true); return; }
-      const score = root.GradingEngine.grade(question, answer);
+      const gradingAnswer = question.type === 'worksheet' && this.year === 'FY2026' && this.model.state.mode !== 'exam'
+        ? this.view.worksheetAnswerForGrading?.(question, answer) ?? answer : answer;
+      const score = root.GradingEngine.grade(question, gradingAnswer);
       if (this.model.state.mode !== 'exam' && this.learningFlow?.phase === 'R') return this.finishCoachingRetry(question, answer, score);
       const answeredAt = Date.now(); const responseMs = Math.max(0, answeredAt - (Number.isFinite(this.questionStartedAt) ? this.questionStartedAt : answeredAt));
       const reviewStage = this.reviewSourceId ? this.model.state.reviewSchedule[this.reviewSourceId]?.stage ?? null : null;

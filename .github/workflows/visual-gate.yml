@@ -36,9 +36,9 @@ jobs:
       - name: Install Chromium and WebKit
         run: |
           set -euo pipefail
-          # The EC2 Ubuntu mirror stalled for >30 min on 2026-11-19; use the official mirror.
+          # Avoid throttled EC2 and Azure package mirrors. Keep signed Ubuntu sources and all browser dependencies.
           if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
-            sudo sed -i -E 's#https?://[a-z0-9.-]+\.ec2\.archive\.ubuntu\.com/ubuntu#https://archive.ubuntu.com/ubuntu#g' /etc/apt/sources.list.d/ubuntu.sources
+            sudo sed -i -E 's#https?://([a-z0-9.-]+\.ec2|azure)\.archive\.ubuntu\.com/ubuntu#https://archive.ubuntu.com/ubuntu#g' /etc/apt/sources.list.d/ubuntu.sources
           fi
           npx playwright install --with-deps chromium webkit
       - name: Run verified FY2027 full draft actual form controls
