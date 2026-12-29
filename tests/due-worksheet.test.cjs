@@ -75,3 +75,44 @@ for(const [id,correct,changes] of cases){
 }
 a.equal(accepted,5);a.equal(exam,444);a.equal(allowed,60);a.equal(wrong,52);a.equal(drafts,20);
 console.log('PASS due review selection and worksheet accounts',{checks,leak,allowed,unassigned,exam,accepted,wrong,drafts});
+
+// Grading uses a copy. Both the structured and fallback explanations see
+// the student's original answer, including accepted, noncanonical spellings.
+const feedback=require('../js/feedback.js'),explanation=require('../js/explanation-model.js');
+let checked=0;
+for(const [id,canonical,spellings] of cases){
+ const item=q[id],view=Object.assign(Object.create(AppView.prototype),{questionMode:'training'});
+ const amount=Object.keys(canonical).find(k=>typeof canonical[k]==='number');
+ const accountKeys=Object.keys(spellings);
+ function check(values,misses){
+  const cells=Object.freeze(Object.fromEntries(Object.entries(values).map(([key,v])=>[key,String(v)])));
+  const answer=Object.freeze({cells});
+  const score=engine.grade(item,view.worksheetAnswerForGrading(item,answer));
+  a.deepEqual(Array.from(score.details.filter(d=>!d.correct),d=>d.cellId).sort(),misses.slice().sort());
+  const model=explanation.build(item,answer,score);
+  const labels=misses.map(k=>item.table.inputMetadata[k].label).sort();
+  for(const list of [feedback.diagnoseWrongAnswer(item,answer,score),model.fallback.diagnostics,model.mistakes]){
+   a.equal(list.length,labels.length,id+' '+list.map(m=>m.reason).join(' / '));
+   for(const label of labels)a(list.some(m=>m.title.includes(label)),id+' '+label);
+   for(const m of list)a(!m.title.includes('訂正仕訳'),id+' '+m.title);
+  }
+  const retry=AppController.tableRetryDraft(answer,score.details);
+  for(const [key,v] of Object.entries(cells))a.equal(retry.cells[key],misses.includes(key)?'':v);
+  checked++;
+ }
+ for(let mask=1;mask<2**accountKeys.length;mask++){
+  const selected=Object.fromEntries(accountKeys.filter((_,i)=>mask&(1<<i)).map(k=>[k,spellings[k]]));
+  const v={...canonical,...selected};
+  check(v,[]);
+  for(const bad of [canonical[amount]+1,'',0])check({...v,[amount]:bad},[amount]);
+  for(const k of accountKeys){
+   check({...v,[k]:'仮払金'},[k]);
+   check({...v,[k]:'',[amount]:0},[k,amount]);
+  }
+ }
+ // Legacy callers can lack per-cell grading information.
+ const missing=feedback.diagnoseWrongAnswer(item,{cells:{...canonical,[amount]:0}},{correct:false});
+ a.equal(missing.length,1);a(missing[0].title.includes(item.table.inputMetadata[amount].label));
+}
+a.equal(checked,36);
+console.log('PASS worksheet diagnosis, original answers and retry cells',{checked});
