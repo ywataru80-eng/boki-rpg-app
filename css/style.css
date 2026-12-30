@@ -1566,3 +1566,39 @@ input:focus-visible { outline: 3px solid rgba(52, 152, 219, .45); outline-offset
 .story-work-outcome-card progress { width: 100%; height: .75rem; accent-color: #287b64; }
 .story-case-outcome { border-left: 3px solid #287b64; padding: .6rem .75rem; background: #f2f9f5; color: #184a37; }
 @media (max-width: 450px) { .story-work-outcome-card { padding: .65rem .75rem; } }
+
+/* The three-column worksheets use the same input column for amounts and accounts. */
+@media (max-width: 720px) {
+  .answer-table[data-question-type="worksheet"][data-sizing="semantic-content"]:has(th[data-column-key="あなたの記入"]) {
+    table-layout: fixed;
+    width: 100%;
+    max-width: 100%;
+  }
+  .answer-table[data-question-type="worksheet"][data-sizing="semantic-content"] :is(th, td):is([data-column-key="確認事項"],[data-column-key="確認する資料"]) {
+    box-sizing: border-box;
+    padding: 5px 3px;
+    min-width: 0;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.45;
+  }
+  .answer-table[data-question-type="worksheet"] th[data-column-key="確認事項"] { width: 27%; }
+  .answer-table[data-question-type="worksheet"] th[data-column-key="確認する資料"] { width: 18%; }
+  .answer-table[data-question-type="worksheet"][data-sizing="semantic-content"] td[data-column-key="あなたの記入"] {
+    min-width: 0;
+    padding: 3px;
+  }
+  .answer-table[data-question-type="worksheet"][data-sizing="semantic-content"] td[data-column-key="あなたの記入"] .table-input[data-input-type] {
+    display: block;
+    box-sizing: border-box;
+    margin: 0;
+    height: 44px;
+    padding: 2px 3px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    font-size: 16px;
+  }
+}
