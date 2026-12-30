@@ -16,6 +16,37 @@ const server=http.createServer((req,res)=>{
   res.setHeader('content-type',mime[path.extname(file)]||'application/octet-stream');
   res.end(fs.readFileSync(file));
 });
+// A fitted page may still hide an input in a horizontally scrollable table.
+// After D001 evidence has been captured, check all 38 fields of the separate
+// three-column forms, including the widest accepted free-text account.
+async function checkShortWorksheets(page) {
+  return page.evaluate(() => {
+    const wrap=document.getElementById('table-container');
+    const v=new window.AppView(document);
+    v.calculatorFirstInput=true;
+    const errors=[];
+    let count=0;
+    for(let n=2;n<=18;n++){
+      const id='D'+String(n).padStart(3,'0'), q=window.QuestionData[id];
+      v.renderTable(q,{cells:{}});
+      const fields=[...wrap.querySelectorAll('.table-input')];
+      const bounds=wrap.getBoundingClientRect();
+      if(fields.length!==q.table.inputCells.length || wrap.scrollWidth>wrap.clientWidth+1)
+        errors.push(id+' container');
+      for(const el of fields){
+        const cell=el.dataset.cellId;
+        if(id==='D007'&&cell==='contraAccount')el.value='備品減価償却累計額';
+        const r=el.getBoundingClientRect();
+        if(!q.table.inputCells.includes(cell)||r.width<44||r.height<44||r.left<bounds.left-1||
+           r.right>bounds.right+1||el.scrollWidth>el.clientWidth+1) errors.push(id+' '+cell);
+        count++;
+      }
+    }
+    if(count!==38)errors.push('total '+count);
+    return {count,errors};
+  });
+}
+
 async function measure(page,width){
   return page.evaluate(width=>{
     const qs=s=>[...document.querySelectorAll(s)];
@@ -159,6 +190,10 @@ async function run(){
               if(errors.length)violations.push('PAGE_SCRIPT_ERROR');
               fs.mkdirSync(path.join(OUTPUT,name),{recursive:true});
               await page.screenshot({path:path.join(OUTPUT,name,'D001-'+mode+'-'+width+'.png'),fullPage:true});
+              if(mode==='problem'){
+                m.shortWorksheets=await checkShortWorksheets(page);
+                if(m.shortWorksheets.errors.length)violations.push('SHORT_WORKSHEET_INPUT '+m.shortWorksheets.errors.join(', '));
+              }
               evidence.reports.push({browser:name,...m,violations});
               if(violations.length)evidence.failures.push(name+'/D001/'+mode+'/'+width+': '+violations.join(','));
               write();

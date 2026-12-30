@@ -1,8 +1,8 @@
 {
-  "release": "20261229-274",
-  "previousRelease": "20261228-273",
+  "release": "20261230-275",
+  "previousRelease": "20261229-274",
   "assets": {
-    "css/style.css": "f98961d88ca7fc4b89985ca1df3bd78d7d7e451319eefe7fdcbaa13422b57d70",
+    "css/style.css": "9b52a50e5552049b1c72b2d794a8e94ef914c637c7321c949df58bd9a99a42d8",
     "data/accounting-domain.js": "3c488f3348184bc68c132688b9b797c3d77f3a3a32420ff1ba257659ace6a648",
     "data/questions.js": "97a648d7e41eafee252f97974d430afc59018cbca346484cde67720328178a28",
     "data/accounting-oracle.js": "a36a61edf15a105a518d392b68267c6ff9591b929d346517f97a93ede13563a7",
@@ -28,6 +28,6 @@
     "js/fy2027-exam-full-draft.js": "959be4bb8a23b75e9763c798cbbfec612576cabc7552d65ff546403b083cd26c"
   },
   "pages": {
-    "form-a.html": "34c0d3a54aa8615b6919e891592ea61799cb88ee2c64ad381200f684d7cfb0c0"
+    "form-a.html": "0548f22fd74c3410b7747eefb8fac5763803f3b8594afe0d2cf5fcb508b7abf4"
   }
 }
