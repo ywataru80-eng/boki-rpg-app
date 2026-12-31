@@ -169,6 +169,30 @@ async function checkLearningRoutes(browser,base) {
       await page.tap('[data-action=calc-insert]');
       assert.equal((await page.inputValue('[data-cell-id=insurance_adjustment]')).replaceAll(',',''),'49000');
     }
+    // A second visualViewport callback used to expand the clamped keypad
+    // over all three inputs even when the viewport had not changed.
+    await page.setViewportSize({width:320,height:568});
+    await page.waitForFunction(()=>innerWidth===320 && visualViewport.width===320);
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    const duplicateResize=await page.evaluate(async()=>{
+      const c=App.controller, amount=document.querySelector('[data-cell-id=insurance_adjustment]');
+      const calc=document.querySelector('details.calculator');
+      if(c.calculatorTarget!==amount || !calc.open)throw Error('worksheet amount must remain selected');
+      scrollBy(0,amount.getBoundingClientRect().top-254);
+      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+      const sample=keep=>{
+        c.positionCalculatorNearTarget(amount,calc,keep);
+        const panel=calc.getBoundingClientRect(),target=amount.getBoundingClientRect();
+        const fields=[...document.querySelectorAll('#question-form .table-input')];
+        return {middle:target.top>=240 && target.top<=270,
+          clear:fields.length===3 && fields.every(f=>f.getBoundingClientRect().bottom<panel.top),
+          bounded:panel.bottom<=innerHeight && panel.height>=120};
+      };
+      return [sample(false),sample(true),sample(true)];
+    });
+    for(const frame of duplicateResize)
+      assert.deepEqual(frame,{middle:true,clear:true,bounded:true},'duplicate portrait resize');
+    assert.equal((await page.inputValue('[data-cell-id=insurance_adjustment]')).replaceAll(',',''),'49000');
     await page.tap('details.calculator summary');
     const result=await page.evaluate(()=>{
       const c=App.controller,m=c.model;

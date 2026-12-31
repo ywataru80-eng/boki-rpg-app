@@ -1855,7 +1855,10 @@
         preserveScreenPosition = false;
       }
       const width = Math.max(0, Math.min(420, viewportWidth - edge * 2));
-      const previousRect = preserveScreenPosition && this.calculatorPlacement?.input === input &&
+      // A second resize can arrive after the worksheet has reflowed. Restoring
+      // the full keypad height then would cover the cells. Measure the space
+      // around the selected amount again, without changing calculator state.
+      const previousRect = !form && preserveScreenPosition && this.calculatorPlacement?.input === input &&
         this.calculatorPlacement.viewportWidth === viewportWidth &&
         Number.isFinite(parseFloat(calculatorPanel.style.left)) && Number.isFinite(parseFloat(calculatorPanel.style.top))
         ? calculatorPanel.getBoundingClientRect?.() : null;
