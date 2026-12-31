@@ -882,7 +882,7 @@
       }).map(item => item.id).filter(id=>this.year!=='FY2027' || root.CurriculumRegistry?.navigationFor?.(this.questions[id])?.usage!=='supplemental-draft');
     }
     reviewIds() {
-      const due = this.model.dueReviewIds().filter(id => !Controller.prototype.isAnnualExamOnly.call(this,id));
+      const due = this.model.dueReviewIds(Date.now(), {studyOnly:true}).filter(id => !Controller.prototype.isAnnualExamOnly.call(this,id));
       this.reviewMappings = new Map();
       if (due.length) return due.map(sourceId => {
         const source = this.questions[sourceId];
@@ -1003,6 +1003,7 @@
       this.stopExamTimer();
       this.document?.body?.classList?.remove('exam-active');
       const achievement = { level:this.rpg.level > previousProgress.level ? this.rpg.level : null, role:this.rpg.role !== previousProgress.role ? this.rpg.role : null };
+      if (this.document?.querySelector?.('#player-status')) this.view.updateRpg?.(this.rpg);
       this.view.examResult(review, this.questions, this.model.examHistoryForDisplay?.() || this.model.state.examHistory, achievement);
       this.view.show('view-result'); this.document.getElementById?.('result-status')?.focus(); return true;
     }
@@ -1045,7 +1046,7 @@
     resetFilters() { this.clearOrdinaryFilters(); this.renderModes(); }
     rpgMission(now = Date.now()) {
       if (!Number.isFinite(now) || now < 0) return null;
-      const dueIds = this.model.dueReviewIds(now).filter(id => !Controller.prototype.isAnnualExamOnly.call(this,id));
+      const dueIds = this.model.dueReviewIds(now, {studyOnly:true}).filter(id => !Controller.prototype.isAnnualExamOnly.call(this,id));
       const missionDetails = id => {
         const question = this.questions[id];
         if (!question) return null;
@@ -1172,7 +1173,7 @@
         }
         byCategory.get(question.category).push(question.id);
       });
-      const due = new Set(this.model.dueReviewIds(now));
+      const due = new Set(this.model.dueReviewIds(now, {studyOnly:true}));
       return categories.map(category => {
         const ids = byCategory.get(category);
         const rows = ids.map(id => ({
@@ -1330,7 +1331,7 @@
       );
       container.append(heading);
 
-      const dueIds = this.model.dueReviewIds(now).filter(id => !Controller.prototype.isAnnualExamOnly.call(this,id));
+      const dueIds = this.model.dueReviewIds(now, {studyOnly:true}).filter(id => !Controller.prototype.isAnnualExamOnly.call(this,id));
       if (dueIds.length) {
         const first = this.questions[dueIds[0]];
         const card = make('article', 'study-recommendation-card due-review');
@@ -1407,6 +1408,17 @@
       this.renderStudyRecommendations('story');
       this.renderStudyRecommendations('training');
       this.renderRpgMission();
+      if (this.year === 'FY2026' && this.model.completionProgress && this.view?.renderCompletion) {
+        const progress = this.model.completionProgress(this.rpg);
+        const confirmed = progress.verified && this.model.state.completed === true &&
+          !this.model.storageWriteBlocked && !this.rpg.storageWriteBlocked && !this.model.isUnverified('completed');
+        this.rpg.progressCompleted = confirmed;
+        const next = progress.practical.find(item => !item.passed);
+        const solved = new Set(this.model.verifiedCorrectIds());
+        const practiceAvailable = next && trainingIds.some(id =>
+          this.questions[id].type === next.type && !solved.has(id));
+        this.view.renderCompletion(progress, confirmed, practiceAvailable);
+      }
       this.renderRpgAreas();
       const count = modeIndex < 0 ? 0 : counts[modeIndex];
       const hasActiveFilter = Boolean(this.filters.query.trim() || this.filters.account || this.filters.mistakes !== 'all');
@@ -1498,13 +1510,27 @@
       const session = this.model.state.examSession;
       if (this.model.state.mode !== 'exam' || !session || !this.model.validExamSession?.(session) || !session.ids.includes(id)) return false;
       }
-      if (!this.questions[id] || (this.model.state.mode === 'exam' && !this.modeIds().includes(id))) return; if (options.fresh === true) this.model.clearDraft?.(id); this.resetCalculator(); this.submitting = false; this.learningFlow = this.model.state.mode === 'exam' ? null : { questionId:id, phase:'I', hintStage:0, retryCount:0, nextConsumed:false, gameOverPending:false, gameOverDispatched:false }; this.currentId = id;
+      if (!this.questions[id] || (this.model.state.mode === 'exam' && !this.modeIds().includes(id))) return;
+      // Recheck the displayed assignment before a fresh start can erase a draft.
+      let review = null;
+      const openedAt = Date.now();
+      if (this.year === 'FY2026' && this.model.state.mode === 'review') {
+        const shown = this.reviewMappings.get(id);
+        review = this.model.currentReview(shown?.sourceQuestionId, id, openedAt);
+        if (!review || (shown.dueAt !== undefined && (shown.dueAt !== review.dueAt || shown.stage !== review.stage))) {
+          this.renderModes();
+          this.view.showNotice?.('復習の対象が変わりました。最新の一覧から選んでください。');
+          return false;
+        }
+      }
+      this.activeReview = review && { ...review, openedAt };
+      if (options.fresh === true) this.model.clearDraft?.(id); this.resetCalculator(); this.submitting = false; this.learningFlow = this.model.state.mode === 'exam' ? null : { questionId:id, phase:'I', hintStage:0, retryCount:0, nextConsumed:false, gameOverPending:false, gameOverDispatched:false }; this.currentId = id;
       // Reopen the hint UI at the beginning. Keep the strongest support used
       // on this particular unfinished answer, independently of the visible step.
       const priorStage = this.model.state.drafts?.[id]?.usedHintStage;
       if (this.year === 'FY2026' && this.learningFlow && (priorStage === 1 || priorStage === 2))
         this.learningFlow.usedHintStage = priorStage;
-      this.learningObservationNumber = this.model.nextLearningObservation?.(id); this.questionStartedAt = Date.now(); this.reviewSourceId = this.model.state.mode === 'review' ? (this.reviewMappings.get(id)?.sourceQuestionId || (this.model.dueReviewIds().includes(id) ? id : null)) : null; const alreadySaved = this.model.state.mode === 'exam' && options.persistedExamSession && options.persistedExamSession === this.model.state.examSession && options.fresh !== true && this.model.state.currentQuestionId === id; this.model.state.currentQuestionId = id; if (!alreadySaved) this.model.save(); this.view.resetLearningSurfaces?.(); this.view.storyDecisionRenderedForQuestionId = null; this.view.storyDecisionPreviousBox = null; this.view.storyDecisionEligible = this.model.state.mode === 'story' && !(this.model.state.answeredIds || []).includes(id); this.view.renderQuestion(this.questions[id], this.model.state.drafts[id], this.model.state.mode); this.view.setAnswerMode?.('initial'); this.view.show('view-question'); this.document.getElementById('question-filters').hidden = true; this.document.getElementById?.('q-text')?.focus(); const status = this.document.getElementById('save-status');
+      this.learningObservationNumber = this.model.nextLearningObservation?.(id); this.questionStartedAt = Date.now(); this.reviewSourceId = this.model.state.mode === 'review' ? (this.reviewMappings.get(id)?.sourceQuestionId || (this.model.dueReviewIds(Date.now(), {studyOnly:true}).includes(id) ? id : null)) : null; const alreadySaved = this.model.state.mode === 'exam' && options.persistedExamSession && options.persistedExamSession === this.model.state.examSession && options.fresh !== true && this.model.state.currentQuestionId === id; this.model.state.currentQuestionId = id; if (!alreadySaved) this.model.save(); this.view.resetLearningSurfaces?.(); this.view.storyDecisionRenderedForQuestionId = null; this.view.storyDecisionPreviousBox = null; this.view.storyDecisionEligible = this.model.state.mode === 'story' && !(this.model.state.answeredIds || []).includes(id); this.view.renderQuestion(this.questions[id], this.model.state.drafts[id], this.model.state.mode); this.view.setAnswerMode?.('initial'); this.view.show('view-question'); this.document.getElementById('question-filters').hidden = true; this.document.getElementById?.('q-text')?.focus(); const status = this.document.getElementById('save-status');
       if (status) {
         status.textContent = '';
         status.classList?.remove?.('storage-error');
@@ -1586,6 +1612,17 @@
       const score = root.GradingEngine.grade(question, gradingAnswer);
       if (this.model.state.mode !== 'exam' && this.learningFlow?.phase === 'R') return this.finishCoachingRetry(question, answer, score);
       const answeredAt = Date.now(); const responseMs = Math.max(0, answeredAt - (Number.isFinite(this.questionStartedAt) ? this.questionStartedAt : answeredAt));
+      if (this.year === 'FY2026' && this.model.state.mode === 'review') {
+        // A clock rollback after a legitimate start keeps the ordinary answer.
+        // Only qualifiedDelayedReview / completeReview may award due credit at answeredAt.
+        const current = this.model.currentReview(this.reviewSourceId, question.id, this.activeReview?.openedAt);
+        if (!current || current.stage !== this.activeReview?.stage || current.dueAt !== this.activeReview?.dueAt ||
+            current.assignedAt !== this.activeReview?.assignedAt) {
+          this.submitting = false;
+          this.view.showNotice?.('復習の割当が変わったため、採点していません。入力はこの画面に残っています。復習一覧で次の問題を確認してください。');
+          return;
+        }
+      }
       const reviewStage = this.reviewSourceId ? this.model.state.reviewSchedule[this.reviewSourceId]?.stage ?? null : null;
       const beforePriority = !this.reviewSourceId ? this.model.studyPriority?.(question.id, answeredAt) : null;
       const wrongType = score.correct ? '' : (score.details?.find(detail => !detail.correct)?.cellId || (question.type === 'journal' ? 'journal-entry' : 'table-cell'));
@@ -1783,7 +1820,7 @@
     }
     positionCalculatorNearTarget(input, calculatorPanel = this.document.querySelector?.('.calculator'), preserveScreenPosition = false) {
       if (!input || !calculatorPanel?.open || !calculatorPanel.classList?.contains?.('calculator-contextual-float')) return false;
-      const inputRect = input.getBoundingClientRect?.();
+      let inputRect = input.getBoundingClientRect?.();
       if (!inputRect) return false;
       const documentElement = this.document.documentElement || {};
       const visualViewport = root.visualViewport;
@@ -1796,8 +1833,32 @@
       const viewportBottom = viewportTop + viewportHeight;
       const edge = 8;
       const gap = 8;
+      // Keep the entire three-column worksheet interactive while the keypad
+      // is open on a short, wide screen. Use measured space, including insets.
+      const form = input.closest?.('td[data-column-key="あなたの記入"]')?.closest?.('#question-form');
+      const box = form?.getBoundingClientRect?.();
+      const beside = calculatorPanel.dataset?.placement === 'beside';
+      if (box && box.width >= 528 && viewportHeight <= 480 && viewportWidth > viewportHeight &&
+          box.left >= viewportLeft && box.right <= viewportRight - edge && root.CSS?.supports?.('selector(:has(*))')) {
+        const width = 232, left = Math.floor(box.right - width), top = viewportTop + edge;
+        const maxHeight = Math.max(0, Math.min(380, viewportHeight - edge * 2));
+        calculatorPanel.dataset.placement = 'beside';
+        calculatorPanel.classList.remove('calculator-placement-above');
+        Object.assign(calculatorPanel.style, { width:width+'px', left:left+'px', top:top+'px', maxHeight:maxHeight+'px' });
+        this.calculatorPlacement = { input, viewportWidth, beside:true };
+        if (!beside) input.scrollIntoView?.({ block:'nearest', inline:'nearest', behavior:'instant' });
+        return { placement:'beside', left, top, width, maxHeight };
+      }
+      if (beside) {
+        delete calculatorPanel.dataset.placement;
+        inputRect = input.getBoundingClientRect();
+        preserveScreenPosition = false;
+      }
       const width = Math.max(0, Math.min(420, viewportWidth - edge * 2));
-      const previousRect = preserveScreenPosition && this.calculatorPlacement?.input === input &&
+      // A second resize can arrive after the worksheet has reflowed. Restoring
+      // the full keypad height then would cover the cells. Measure the space
+      // around the selected amount again, without changing calculator state.
+      const previousRect = !form && preserveScreenPosition && this.calculatorPlacement?.input === input &&
         this.calculatorPlacement.viewportWidth === viewportWidth &&
         Number.isFinite(parseFloat(calculatorPanel.style.left)) && Number.isFinite(parseFloat(calculatorPanel.style.top))
         ? calculatorPanel.getBoundingClientRect?.() : null;

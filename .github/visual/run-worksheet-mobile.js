@@ -129,6 +129,114 @@ async function measure(page,width){
     };
   },width);
 }
+// Real application, separate browser context per engine. Exercise rotation,
+// a completed mock and a stale review using the same controls as a learner.
+async function checkLearningRoutes(browser,base) {
+  const assert = require('node:assert/strict');
+  const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(new URL('/index.html',base).href);
+    await page.waitForFunction(()=>window.App?.controller);
+    await page.tap('[data-action=placement-skip]');
+    await page.tap('.mode-nav [data-mode=desk]');
+    await page.tap('#completion-progress summary');
+    assert.equal(await page.locator('#completion-progress li').count(),8);
+    assert.equal(await page.locator('#player-status[data-completed]').count(),0);
+    await page.tap('.mode-nav [data-mode=training]');
+    await page.tap('#training-list [data-question-id=D009]');
+    await page.tap('[data-cell-id=insurance_adjustment]');
+    await page.waitForSelector('.calculator.calculator-contextual-float[open]');
+    for (const [width,height] of [[568,320],[844,390],[390,844]]) {
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(w=>{
+        const calc=document.querySelector('details.calculator');
+        // Consecutive landscape sizes both use 'beside'. Wait for the
+        // actual reposition, not just the browser's new innerWidth.
+        const c=App.controller;
+        return innerWidth===w && c.calculatorPositionFrame==null &&
+          c.calculatorPlacement?.viewportWidth===w &&
+          (w===390 ? ['above','below'] : ['beside']).includes(calc.dataset.placement);
+      },width);
+      if (width===390) break;
+      const fit=await page.evaluate(()=>{
+        const calc=document.querySelector('details.calculator'), panel=calc.getBoundingClientRect();
+        const table=document.querySelector('.table-question-wrap'), inputs=[...table.querySelectorAll('.table-input')];
+        return inputs.length===3 && inputs.every(input=>input.getBoundingClientRect().right<=panel.left) &&
+          table.scrollWidth<=table.clientWidth+1 && calc.scrollWidth<=calc.clientWidth+1 &&
+          panel.top>=0 && panel.bottom<=innerHeight+1 && panel.right<=innerWidth+1;
+      });
+      assert.equal(fit,true,'visible cells alongside calculator at '+width);
+      await page.tap('[data-cell-id=debitAccount]');
+      await page.tap('[data-cell-id=insurance_adjustment]');
+      for (const key of ['AC','4','9','0','0','0']) await page.tap('[data-calc="'+key+'"]');
+      await page.tap('[data-action=calc-insert]');
+      assert.equal((await page.inputValue('[data-cell-id=insurance_adjustment]')).replaceAll(',',''),'49000');
+    }
+    // A second visualViewport callback used to expand the clamped keypad
+    // over all three inputs even when the viewport had not changed.
+    await page.setViewportSize({width:320,height:568});
+    await page.waitForFunction(()=>innerWidth===320 && visualViewport.width===320 &&
+      App.controller.calculatorPositionFrame==null && App.controller.calculatorPlacement?.viewportWidth===320);
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    const duplicateResize=await page.evaluate(async()=>{
+      const c=App.controller, amount=document.querySelector('[data-cell-id=insurance_adjustment]');
+      const calc=document.querySelector('details.calculator');
+      if(c.calculatorTarget!==amount || !calc.open)throw Error('worksheet amount must remain selected');
+      scrollBy(0,amount.getBoundingClientRect().top-254);
+      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+      const sample=keep=>{
+        c.positionCalculatorNearTarget(amount,calc,keep);
+        const panel=calc.getBoundingClientRect(),target=amount.getBoundingClientRect();
+        const fields=[...document.querySelectorAll('#question-form .table-input')];
+        return {middle:target.top>=240 && target.top<=270,
+          clear:fields.length===3 && fields.every(f=>f.getBoundingClientRect().bottom<panel.top),
+          bounded:panel.bottom<=innerHeight && panel.height>=120};
+      };
+      return [sample(false),sample(true),sample(true)];
+    });
+    for(const frame of duplicateResize)
+      assert.deepEqual(frame,{middle:true,clear:true,bounded:true},'duplicate portrait resize');
+    assert.equal((await page.inputValue('[data-cell-id=insurance_adjustment]')).replaceAll(',',''),'49000');
+    await page.tap('details.calculator summary');
+    const result=await page.evaluate(()=>{
+      const c=App.controller,m=c.model;
+      const session=c.ensureExamSession();
+      c.stopExamTimer();
+      if (!session.ids.includes('D013')) throw Error('expected mock worksheet');
+      c.start('D013');
+      c.view.applyRetryDraft(c.questions.D013,{cells:{insurance_adjustment:159000/6,insurance_expense_after:159000*5/6}});
+      c.submit();
+      if (!session.scores.D013?.correct || !c.finishExam(false,session.endAt,true)) throw Error('mock grade');
+      const realNow=Date.now;
+      try {
+        const due=m.state.reviewSchedule.D013.dueAt;
+        Date.now=()=>due;
+        c.showMode('review');
+        if (c.reviewIds().includes('D013') || c.rpgMission()?.id==='D013' ||
+            m.learningContinuity().dueReviewCount || document.querySelector('#review-list [data-question-id=D013]')) throw Error('mock in review');
+        c.showMode('training');
+        c.start('L001');
+        c.view.applyRetryDraft(c.questions.L001,{cells:{r2_balance:358000,r3_balance:331500}});
+        c.submit();
+        const at=m.state.reviewSchedule.L001.dueAt;
+        Date.now=()=>at;
+        c.showMode('review');
+        const button=document.querySelector('#review-list [data-question-id=L021]');
+        if (!button) throw Error('missing due variant');
+        m.setDraft('L021',{cells:{r2_balance:'518000'}});
+        const before=JSON.stringify([m.state.drafts,m.state.attempts,m.state.reviewSchedule,c.rpg.state]);
+        Date.now=()=>at-1;
+        button.click();
+        return [c.currentId!=='L021',before===JSON.stringify([m.state.drafts,m.state.attempts,m.state.reviewSchedule,c.rpg.state]),
+          !document.querySelector('#review-list [data-question-id=L021]')];
+      } finally { Date.now=realNow; }
+    });
+    assert.deepEqual(result,[true,true,true]);
+    assert.deepEqual(errors,[]);
+  } finally { await page.close(); }
+}
 async function run(){
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const base='http://127.0.0.1:'+server.address().port+'/.github/visual/worksheet-mobile.html';
@@ -137,6 +245,7 @@ async function run(){
     for(const[name,launcher]of Object.entries(engines)){
       const browser=await launcher.launch();
       try{
+        await checkLearningRoutes(browser,base);
         for(const width of viewports){
           for(const mode of ['problem','explanation']){
             const page=await browser.newPage({viewport:{width,height:900}});

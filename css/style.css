@@ -1568,7 +1568,7 @@ input:focus-visible { outline: 3px solid rgba(52, 152, 219, .45); outline-offset
 @media (max-width: 450px) { .story-work-outcome-card { padding: .65rem .75rem; } }
 
 /* The three-column worksheets use the same input column for amounts and accounts. */
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 480px) and (orientation: landscape) {
   .answer-table[data-question-type="worksheet"][data-sizing="semantic-content"]:has(th[data-column-key="あなたの記入"]) {
     table-layout: fixed;
     width: 100%;
@@ -1602,3 +1602,22 @@ input:focus-visible { outline: 3px solid rgba(52, 152, 219, .45); outline-offset
     font-size: 16px;
   }
 }
+
+#question-form:has(> .calculator.calculator-contextual-float[open][data-placement="beside"]) {
+  box-sizing: border-box;
+  padding-right: 240px;
+}
+.calculator[data-placement="beside"] .calculator-transfer { flex-wrap: wrap; }
+.calculator[data-placement="beside"] .calculator-transfer > span { overflow-wrap: anywhere; }
+.calculator[data-placement="beside"] .calculator-keys button { padding-inline: 2px; }
+#completion-progress { margin-block: 1rem; border: 1px solid #b8cbd0; border-radius: .8rem; background: #fff; color: #183449; overflow-wrap: anywhere; }
+#completion-progress > summary { cursor: pointer; padding: .95rem; font-weight: 700; color: #12584d; background: #edf8f4; border-radius: inherit; }
+#completion-progress > summary:focus-visible { outline: 3px solid #1c6093; }
+#completion-progress > summary span { display: block; margin-top: .35rem; font-size: .9rem; }
+#completion-progress > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr)); gap: 1rem; padding: 1rem; }
+#completion-progress h4 { margin: 0 0 .45rem; }
+#completion-progress ul { margin: 0; padding: 0; list-style: none; }
+#completion-progress li { display: flex; align-items: center; justify-content: space-between; gap: .25rem; border-bottom: 1px solid #d6e3e3; padding: .45rem 0; font-size: .9rem; }
+#completion-progress strong { flex-shrink: 0; color: #12584d; }
+#completion-progress p { margin: 0 1rem .75rem; font-size: .92rem; }
+#completion-progress p:last-child { padding: .65rem .8rem; background: #eff6fb; border-left: 3px solid #246286; font-weight: 600; }

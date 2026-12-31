@@ -1,21 +1,21 @@
 {
-  "release": "20261230-275",
-  "previousRelease": "20261229-274",
+  "release": "20261231-277",
+  "previousRelease": "20261231-276",
   "assets": {
-    "css/style.css": "9b52a50e5552049b1c72b2d794a8e94ef914c637c7321c949df58bd9a99a42d8",
+    "css/style.css": "41bdaf94c3ba10bf8387cd79efc2f230c0bf29ad23708bf394013f9e32f85c33",
     "data/accounting-domain.js": "3c488f3348184bc68c132688b9b797c3d77f3a3a32420ff1ba257659ace6a648",
     "data/questions.js": "97a648d7e41eafee252f97974d430afc59018cbca346484cde67720328178a28",
     "data/accounting-oracle.js": "a36a61edf15a105a518d392b68267c6ff9591b929d346517f97a93ede13563a7",
     "js/calculator.js": "ec312ad01da0dba736a6cad0c22ed91841da9eac532bd995e1d1ba0c67d39c70",
-    "js/model.js": "05aee60b103750cc3252a17566dc6eafb85002f1eb1716f17528fef98c1caa31",
+    "js/model.js": "0319464fbfc16cfc52c822c94195daa47c91f8003d8cf8f5331205dc6309bbb9",
     "js/rpg.js": "bc5827d83667060a054c59c0c76e820bafec50d3617b099d6f0604bf94ed2639",
     "js/engine.js": "a0f94eaa142ce19c07da284d3777a23a2c7af38c7b1eb6591e982ab48de50f78",
     "js/feedback.js": "867a5a6f2c54d191d4a4ab9a7a8bcedd0e2a60674c09e0844476630c84b6bcad",
     "js/explanation-formulas.js": "a637b2ed85953400a1450cdfa7450ff3dcb10dbc48911dd69bf82a38e17ccfa2",
     "js/explanation-model.js": "4a5d6ee4cd8f93e04c0a0ca29de0c7c57a54c6822bf77a594f87fafa36782d58",
     "js/explanation-design-system.js": "4ed83c9430a0d9ef4d8687733a77668f5c0a09b2f92d293db748f5e1156683f6",
-    "js/view.js": "b429c29095ff857d37b58e6356b19e0fcd70a681f585c80e26b928e4c7f7390e",
-    "js/controller.js": "cb0e7b64312fac70cc0fba53f663da167a59247f1f4a6cdcd666093256e6b578",
+    "js/view.js": "ed9199cc175bfd6b520474a6164bfa484f0386e38b7b17058417cb6ec00fb9ef",
+    "js/controller.js": "e3b7d3cb32d8c2624383549900162ddc413c0787a9249efee17f66046d3e7f89",
     "js/app.js": "f0cef548e08affeeb0215d2392e72c84b4404d00d1e470cfe093a19fd02d0325",
     "data/form-a.json": "8d980909e2dccd532bb9f23b6908bcd49fb8b9fdef7fc661afc72799d2a77bc1",
     "js/form-a-scoring.js": "0f115fdbd542438685d86a412c02e7a07262b516606c50fbe24409c0536cd086",
@@ -28,6 +28,6 @@
     "js/fy2027-exam-full-draft.js": "959be4bb8a23b75e9763c798cbbfec612576cabc7552d65ff546403b083cd26c"
   },
   "pages": {
-    "form-a.html": "0548f22fd74c3410b7747eefb8fac5763803f3b8594afe0d2cf5fcb508b7abf4"
+    "form-a.html": "d11af00ff559c9ed3b000462ce511f5a8720036f0f74b223b2e56ed67ff28257"
   }
 }
