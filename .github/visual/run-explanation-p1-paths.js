@@ -4,7 +4,30 @@ const root=process.env.P1_ROOT||path.resolve(__dirname,'../..'),out=process.env.
 const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;const p=path.join(root,pathname==='/'?'index.html':pathname);try{res.setHeader('content-type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'})[path.extname(p)]||'application/octet-stream');res.end(fs.readFileSync(p));}catch(e){res.writeHead(404);res.end();}});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;const results=[];
 for(const [engine,type] of [['chromium',chromium],['webkit',webkit]]){const browser=await type.launch();try{const context=await browser.newContext({viewport:{width:390,height:844}}),page=await context.newPage(),pageErrors=[];page.on('pageerror',error=>pageErrors.push(String(error)));await page.goto(url);await page.waitForFunction(()=>App?.controller);await page.evaluate(()=>App.controller.skipPlacement());
-for(const id of ['J001','J035','L031','L005','L050','L044'])for(const state of ['blank','wrong','correct']){const r=await page.evaluate(({id,state})=>{const c=App.controller,q=QuestionData[id],mode=id==='L031'?'review':q.type==='journal'?'story':'training';c.showMode(mode);c.start(id,{fresh:true});const visible=e=>!!e&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>0;const before={resultVisible:visible(document.querySelector('#view-result')),explanationVisible:visible(document.querySelector('#explanation')),reasonCards:document.querySelectorAll('[data-section="accountingReason"]').length};let a=JSON.parse(JSON.stringify(q.answer));if(state==='blank')a=q.type==='journal'?{debit:[],credit:[]}:{cells:{}};if(state==='wrong'){if(q.type==='journal')a.debit[0].amount+=1;else{let k=Object.keys(a.cells)[0];a.cells[k]=typeof a.cells[k]==='number'?a.cells[k]+1:a.cells[k]==='借方'?'貸方':'借方';}}c.view.applyRetryDraft(q,a);document.getElementById('question-form').requestSubmit();return{id,state,mode,route:'Controller.start -> actual question-form submit -> Controller.submit -> AppView.result',before,resultVisible:visible(document.querySelector('#view-result')),text:document.querySelector('#explanation').textContent,innerText:document.querySelector('#explanation').innerText,structured:!!document.querySelector('.explanation-flow'),grading:c.learningFlow?.authoritativeScore?.correct,learningFlowPhase:c.learningFlow?.phase};},{id,state});results.push({engine,pageErrors:[...pageErrors],...r});fs.writeFileSync(path.join(out,'controller-paths.json'),JSON.stringify(results,null,2));}
+for(const id of ['J001','J035','L031','L005','L050','L044'])for(const state of ['blank','wrong','correct']){
+// L031 is review-only. Recreate a prior answer as in the PWA migration
+// fixture. Each of the three form submissions must be reached via its
+// own due assignment. No direct edit of the schedule or review evidence.
+if(id==='L031'){
+  if(state==='blank')await page.evaluate(()=>{
+    const c=App.controller;
+    c.showMode('training');c.start('L031',{fresh:true});
+    c.view.applyRetryDraft(c.questions.L031,{cells:{}});
+    document.getElementById('question-form').requestSubmit();
+    if(c.learningFlow?.authoritativeScore?.correct!==false)throw Error('Missing L031 prior miss');
+  });
+  const dueAt=await page.evaluate(()=>App.controller.model.state.reviewSchedule.L031?.dueAt);
+  assert(Number.isFinite(dueAt) && dueAt>await page.evaluate(()=>Date.now()),'Expected future L031 review');
+  await page.clock.setFixedTime(new Date(dueAt));
+}
+const r=await page.evaluate(({id,state})=>{const c=App.controller,q=QuestionData[id],mode=id==='L031'?'review':q.type==='journal'?'story':'training';
+c.showMode(mode);
+if(mode==='review' && (!c.modeIds().includes(id) || c.reviewMappings.get(id)?.sourceQuestionId!==id))
+  throw Error('Missing due assignment for '+id);
+c.start(id,{fresh:true});
+if(c.currentId!==id || c.learningFlow?.questionId!==id || (mode==='review' && c.reviewSourceId!==id))
+  throw Error('Did not start '+id);
+const visible=e=>!!e&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>0;const before={resultVisible:visible(document.querySelector('#view-result')),explanationVisible:visible(document.querySelector('#explanation')),reasonCards:document.querySelectorAll('[data-section="accountingReason"]').length};let a=JSON.parse(JSON.stringify(q.answer));if(state==='blank')a=q.type==='journal'?{debit:[],credit:[]}:{cells:{}};if(state==='wrong'){if(q.type==='journal')a.debit[0].amount+=1;else{let k=Object.keys(a.cells)[0];a.cells[k]=typeof a.cells[k]==='number'?a.cells[k]+1:a.cells[k]==='借方'?'貸方':'借方';}}c.view.applyRetryDraft(q,a);document.getElementById('question-form').requestSubmit();return{id,state,mode,route:'Controller.start -> actual question-form submit -> Controller.submit -> AppView.result',before,resultVisible:visible(document.querySelector('#view-result')),text:document.querySelector('#explanation').textContent,innerText:document.querySelector('#explanation').innerText,structured:!!document.querySelector('.explanation-flow'),grading:c.learningFlow?.authoritativeScore?.correct,learningFlowPhase:c.learningFlow?.phase};},{id,state});results.push({engine,pageErrors:[...pageErrors],...r});fs.writeFileSync(path.join(out,'controller-paths.json'),JSON.stringify(results,null,2));}
 // All canonical questions are structured-always. These are bounded compatibility fixtures,
 // not claims about additional canonical learning or Exam routes.
 for(const id of ['J001','J035','L031','L005','L050','L044'])for(const fixture of ['correct-optout','wrong-without-model']){

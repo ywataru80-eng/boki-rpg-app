@@ -4,6 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),cp=require('nod
 const BASE='3e89f2fd922fba99b551fe7894421a07fb88b555', GEN='reports/auto-gate/audit-locks/phase-b-generation-242.json';
 const expected=Object.freeze({
   ".github/visual/migration-release.cjs": "5cf0e4843d5c32de2546346afd178f2bc9351a2c180832cb64ce4f2fa9ed9b1e",
+  ".github/visual/run-explanation-p1-paths.js": "a751ccb11f90ec41be2216ce2674e8550cf4ff770253252d064f3d69023cf380",
   ".github/visual/run-worksheet-mobile.js": "494e5c67bfe9d82a6cbf3ff5ce77c9d096d26112d0283346248b814a35fba89e",
   ".github/workflows/question-quality-ledger-audit.yml": "2477b7a2768493b59762d01beacee93e639325f8ca4dcc423d828987c093c059",
   "css/style.css": "41bdaf94c3ba10bf8387cd79efc2f230c0bf29ad23708bf394013f9e32f85c33",
