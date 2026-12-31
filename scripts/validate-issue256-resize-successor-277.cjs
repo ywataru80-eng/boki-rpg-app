@@ -5,7 +5,7 @@ const BASE='3e89f2fd922fba99b551fe7894421a07fb88b555', PARENT='bb97cc6140ff56454
 const expected=Object.freeze({
   ".github/visual/migration-release.cjs": "c78475bdfc3e1ce03e8cf5e9e8c14754336c84a2cbd68a2a12f41744fe4192bb",
   ".github/visual/run-explanation-p1-paths.js": "a751ccb11f90ec41be2216ce2674e8550cf4ff770253252d064f3d69023cf380",
-  ".github/visual/run-worksheet-mobile.js": "357639ebe2c7caad63b43b5b78e5ebd3b15e4fcb3fb5d6377225462aa3052304",
+  ".github/visual/run-worksheet-mobile.js": "6eb46f8d01896100edb48e129bcc75a50d3caf39427cdb5d6c215eef2216a24c",
   ".github/workflows/question-quality-ledger-audit.yml": "bb606dba9d9504381b1412be962d9f5af144d9e2a8f18e02de509696b027b8c6",
   "css/style.css": "41bdaf94c3ba10bf8387cd79efc2f230c0bf29ad23708bf394013f9e32f85c33",
   "form-a.html": "d11af00ff559c9ed3b000462ce511f5a8720036f0f74b223b2e56ed67ff28257",

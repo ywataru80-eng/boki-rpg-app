@@ -152,7 +152,12 @@ async function checkLearningRoutes(browser,base) {
       await page.setViewportSize({width,height});
       await page.waitForFunction(w=>{
         const calc=document.querySelector('details.calculator');
-        return innerWidth===w && (w===390 ? ['above','below'] : ['beside']).includes(calc.dataset.placement);
+        // Consecutive landscape sizes both use 'beside'. Wait for the
+        // actual reposition, not just the browser's new innerWidth.
+        const c=App.controller;
+        return innerWidth===w && c.calculatorPositionFrame==null &&
+          c.calculatorPlacement?.viewportWidth===w &&
+          (w===390 ? ['above','below'] : ['beside']).includes(calc.dataset.placement);
       },width);
       if (width===390) break;
       const fit=await page.evaluate(()=>{
@@ -172,7 +177,8 @@ async function checkLearningRoutes(browser,base) {
     // A second visualViewport callback used to expand the clamped keypad
     // over all three inputs even when the viewport had not changed.
     await page.setViewportSize({width:320,height:568});
-    await page.waitForFunction(()=>innerWidth===320 && visualViewport.width===320);
+    await page.waitForFunction(()=>innerWidth===320 && visualViewport.width===320 &&
+      App.controller.calculatorPositionFrame==null && App.controller.calculatorPlacement?.viewportWidth===320);
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
     const duplicateResize=await page.evaluate(async()=>{
       const c=App.controller, amount=document.querySelector('[data-cell-id=insurance_adjustment]');
