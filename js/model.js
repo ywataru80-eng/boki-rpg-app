@@ -1090,7 +1090,7 @@
           questionCount:today?.questionIds.length || 0,
           reviewSuccessCount:today?.reviewSuccessCount || 0
         },
-        dueReviewCount:this.dueReviewIds(safeNow).length,
+        dueReviewCount:this.dueReviewIds(safeNow, {studyOnly:true}).length,
         lastLearningAt:Number.isFinite(this.state.lastLearningAt) && this.state.lastLearningAt >= 0 ? this.state.lastLearningAt : 0
       };
     }
@@ -1216,8 +1216,27 @@
       }
       delete this.state.drafts[id]; this.refreshEvidenceIntegrity(); this.save(); return true;
     }
-    dueReviewIds(now = Date.now()) {
-      return Object.keys(this.state.reviewSchedule).filter(id => !this.isAnnualExamOnly(id) && this.state.reviewSchedule[id].dueAt <= now)
+    reviewEligible(id) {
+      // Retain exam history and schedules for compatibility. Never use a
+      // timed assessment item as a study source or as a review variant.
+      return Boolean(this.questions[id]) && !this.isAnnualExamOnly(id) &&
+        !(this.questions[id].learningRole === 'transfer' && this.examPool?.includes(id));
+    }
+    currentReview(sourceId, id, now = Date.now()) {
+      const schedule = this.state.reviewSchedule[sourceId], assignment = this.state.reviewAssignments[sourceId];
+      if (!schedule || !assignment || !this.reviewEligible(sourceId) || !this.reviewEligible(id) ||
+          assignment.sourceQuestionId !== sourceId || assignment.reviewQuestionId !== id ||
+          assignment.status !== 'assigned' || assignment.stage !== schedule.stage || assignment.dueAt !== schedule.dueAt ||
+          !(now >= schedule.dueAt) || assignment.conceptId !== (this.questions[sourceId].category || '') ||
+          this.questions[id].category !== this.questions[sourceId].category ||
+          (id !== sourceId && this.questions[id].learningRole !== 'review')) return null;
+      return assignment;
+    }
+    // The raw schedule is part of the legacy model contract. Only expose
+    // study-eligible items in lists, continuity counts and missions.
+    dueReviewIds(now = Date.now(), {studyOnly = false} = {}) {
+      return Object.keys(this.state.reviewSchedule).filter(id =>
+        (studyOnly ? this.reviewEligible(id) : !this.isAnnualExamOnly(id)) && this.state.reviewSchedule[id].dueAt <= now)
         .sort((a, b) => (this.state.reviewSchedule[a]?.dueAt || 0) - (this.state.reviewSchedule[b]?.dueAt || 0));
     }
     assignReview(sourceQuestionId, reviewQuestionId, now = Date.now()) {
@@ -1471,28 +1490,40 @@
       this.refreshEvidenceIntegrity(); this.save(); return true;
     }
     resetPlacement() { this.state.placement = null; if (this.state.legacyProvenance) this.state.legacyProvenance.pending.placement = false; this.refreshEvidenceIntegrity(); this.save(); }
-    practicalEvidencePassed() {
+    practicalEvidence() {
       const practicalTypes = ['ledger','worksheet','financial_statement','comprehensive'];
       // Graduation represents repeatable competence, not one lucky answer in each
       // format.  IDs are de-duplicated on load, but use a Set here as a final
       // defensive boundary for callers that construct state in memory.
       const correctEvidence = new Set(this.verifiedCorrectIds());
       const minimumEvidencePerType = 3;
-      return practicalTypes.every(type => {
+      return practicalTypes.map(type => {
         const distinctCorrect = [...correctEvidence].map(id => this.questions[id]).filter(question => question?.type === type);
         // Repeated numeric variants must not masquerade as breadth.  Require both
         // three independent answers and two accounting structures (category plus
         // authored variant/format) in every practical format.
         const structures = new Set(distinctCorrect.map(question =>
           `${question.category || 'uncategorized'}::${question.variantGroup || question.format || 'base'}`));
-        return distinctCorrect.length >= minimumEvidencePerType && structures.size >= 2;
+        return { type, count:distinctCorrect.length, structures:structures.size,
+          passed:distinctCorrect.length >= minimumEvidencePerType && structures.size >= 2 };
       });
     }
-    updateCompletion(rpg) {
+    practicalEvidencePassed(evidence = this.practicalEvidence()) {
+      return evidence.every(item => item.passed);
+    }
+    completionProgress(rpg) {
       const passedExams = this.verifiedExamHistory().filter(item => item.points >= 70 && item.setSignature).map(item => item.setSignature);
-      const practicalPassed = this.practicalEvidencePassed();
-      const masteryPassed = ['仕訳','帳簿','決算整理','財務諸表'].every(skill => rpg?.skillMastery?.(skill) >= .7);
-      const verified = practicalPassed && masteryPassed && new Set(passedExams).size >= 2;
+      const practical = this.practicalEvidence();
+      const skills = ['仕訳','帳簿','決算整理','財務諸表'].map(skill => {
+        const rate = rpg?.skillMastery?.(skill) ?? 0;
+        return { skill, percent:Math.floor(rate * 100), passed:rate >= .7 };
+      });
+      const examSets = new Set(passedExams).size;
+      const verified = this.practicalEvidencePassed(practical) && skills.every(item => item.passed) && examSets >= 2;
+      return { practical, skills, examSets, verified };
+    }
+    updateCompletion(rpg) {
+      const { verified } = this.completionProgress(rpg);
       if (verified || !this.isUnverified('completed')) this.state.completed = verified;
       if (verified && this.state.legacyProvenance) this.state.legacyProvenance.pending.completed = false;
       this.refreshEvidenceIntegrity(); this.save(); return verified;

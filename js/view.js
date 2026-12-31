@@ -835,10 +835,58 @@
       else dialog.setAttribute('open', '');
       (itemsBox.querySelector?.('button') || confirm).focus?.(); return true;
     }
+    renderCompletion(progress, confirmed, practiceAvailable) {
+      const mission = this.byId('rpg-mission');
+      if (!mission) return;
+      const node = (tag, text) => {
+        const el = this.document.createElement(tag);
+        if (text !== undefined) el.textContent = text;
+        return el;
+      };
+      const prior = this.byId('completion-progress');
+      const panel = node('details');
+      panel.id = 'completion-progress';
+      panel.open = prior?.open ?? confirmed;
+      const labels = { ledger:'帳簿', worksheet:'決算整理', financial_statement:'財務諸表', comprehensive:'総合問題' };
+      const { practical, skills, examSets } = progress;
+      const completed = items => items.filter(item => item.passed).length;
+      const summary = node('summary', confirmed ? '主要実務を修了しました' : '主要実務の修了まで');
+      summary.append(node('span', `実技 ${completed(practical)}/4分野　習熟度 ${completed(skills)}/4分野　模試 ${Math.min(examSets, 2)}/2組`));
+      panel.append(summary);
+      const section = (title, rows, format) => {
+        const list = node('ul');
+        for (const item of rows) {
+          const entry = node('li', format(item));
+          entry.append(node('strong', item.passed ? '達成' : '練習中'));
+          list.append(entry);
+        }
+        const box = node('section');
+        box.append(node('h4', title), list);
+        return box;
+      };
+      const grid = node('div');
+      grid.append(
+        section('実技　各分野で3問・2種類以上に正解', practical,
+          item => `${labels[item.type]}　${item.count}問・${item.structures}種類`),
+        section('習熟度　各分野で70%以上', skills, item => `${item.skill}　${item.percent}%`)
+      );
+      const next = practical.find(item => !item.passed);
+      const weak = skills.find(item => !item.passed);
+      const tip = confirmed ? 'おめでとうございます。これからも復習で実力を保ちましょう。'
+        : next && !practiceAvailable ? `「${labels[next.type]}」の練習問題はすべて正解済みです。次は模試で別の問題に挑戦し、最後に採点まで進めてください。`
+        : next ? `次は「${labels[next.type]}」です。トレーニングで${next.structures < 2 ? '異なる形式や論点の問題' : 'まだ正解していない問題'}に挑戦しましょう。`
+        : weak ? `「${weak.skill}」の苦手な問題を解き直し、習熟度を上げましょう。`
+        : examSets < 2 ? '次は模試に挑戦しましょう。同じ組み合わせでの合格は1組と数えます。'
+        : '記録を確認し、次の解答を保存すると修了を判定します。';
+      panel.append(grid, node('p', `模試　直近10回のうち異なる問題の組み合わせで70点以上を2組。現在${examSets}組。`),
+        node('p', '確認できた記録だけで判定します。実技では同じ問題への正解を1問と数え、数値だけが違う問題は同じ種類に含めます。'), node('p', tip));
+      if (prior) prior.replaceWith(panel);
+      else mission.after(panel);
+    }
     updateRpg(rpg) {
       const status = this.byId('player-status');
       const items = [
-        ['現在の役割', `Lv.${rpg.level} ${rpg.role}`],
+        ['現在の役割', `Lv.${rpg.level} ${rpg.role}${rpg.progressCompleted ? '・主要実務修了' : ''}`],
         ['経験値', `${yen(rpg.state.xp)} EXP`],
         ['帳簿信頼度', `${rpg.state.companyHP} / 100`]
       ];
