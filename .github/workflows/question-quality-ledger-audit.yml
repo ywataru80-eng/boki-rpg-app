@@ -130,7 +130,8 @@ jobs:
             '20261230-275': 'scripts/validate-issue256-mobile-successor-275.cjs',
             '20261231-276': 'scripts/validate-issue177-learning-successor-276.cjs',
             '20261231-277': 'scripts/validate-issue256-resize-successor-277.cjs',
-            '20270101-278': 'scripts/validate-issue177-review-successor-278.cjs'
+            '20270101-278': 'scripts/validate-issue177-review-successor-278.cjs',
+            '20270102-279': 'scripts/validate-issue256-compact-successor-279.cjs'
           });
           const script = validators[manifest.release];
           assert(script, 'unknown release: '+manifest.release);

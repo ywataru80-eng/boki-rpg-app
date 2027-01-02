@@ -2015,8 +2015,38 @@
       calculatorPanel.style.maxHeight = '380px';
       let panelRect = calculatorPanel.getBoundingClientRect?.() || { height:0 };
       const naturalHeight = Math.max(0, Number(panelRect.height) || 0);
-      const availableBelow = Math.max(0, viewportBottom - inputRect.bottom - gap - edge);
-      const availableAbove = Math.max(0, inputRect.top - viewportTop - gap - edge);
+      // A compact worksheet can have account fields above the selected amount.
+      // After rotation, leave the entire visible group tappable when it fits.
+      // Long tables and tight keyboard viewports still anchor to the selection.
+      let anchorTop = inputRect.top, anchorBottom = inputRect.bottom;
+      if (form) {
+        const fields = input.closest?.('.table-question-wrap')?.querySelectorAll('.table-input') || [];
+        const bounds = () => {
+          const rows = Array.from(fields, field => field.getBoundingClientRect()).filter(r => r.height > 0);
+          return [Math.min(...rows.map(r => r.top)), Math.max(...rows.map(r => r.bottom))];
+        };
+        const minimumPanel = 120;
+        let [first, last] = bounds();
+        const rotated = this.calculatorPlacement?.input === input && this.calculatorPlacement.viewportWidth !== viewportWidth;
+        if (rotated && last - first + 2 * edge + gap + minimumPanel <= viewportHeight &&
+            (first < viewportTop || last > viewportBottom) && typeof root.scrollBy === 'function') {
+          // The browser can keep the old scroll offset after leaving side-by-side mode.
+          const delta = first < viewportTop ? first - viewportTop - edge : last - viewportBottom + edge;
+          root.scrollBy({ top:delta, behavior:'instant' });
+          [first, last] = bounds();
+          inputRect = input.getBoundingClientRect();
+          anchorTop = inputRect.top;
+          anchorBottom = inputRect.bottom;
+        }
+        const room = Math.max(first - viewportTop, viewportBottom - last) - gap - edge;
+        if (first >= viewportTop && last <= viewportBottom && first <= anchorTop && last >= anchorBottom &&
+            room >= minimumPanel) {
+          anchorTop = first;
+          anchorBottom = last;
+        }
+      }
+      const availableBelow = Math.max(0, viewportBottom - anchorBottom - gap - edge);
+      const availableAbove = Math.max(0, anchorTop - viewportTop - gap - edge);
       const requiredHeight = Math.min(naturalHeight || 280, 280);
       const placeBelow = availableBelow >= requiredHeight || availableBelow >= availableAbove;
       const available = placeBelow ? availableBelow : availableAbove;
@@ -2029,14 +2059,14 @@
       const maxLeft = Math.max(minLeft, viewportRight - width - edge);
       const left = Math.max(minLeft, Math.min(inputRect.right - width, maxLeft));
       const top = placeBelow
-        ? inputRect.bottom + gap
-        : inputRect.top - gap - height;
+        ? anchorBottom + gap
+        : anchorTop - gap - height;
       calculatorPanel.style.left = `${Math.round(left)}px`;
       calculatorPanel.style.top = `${Math.round(top)}px`;
       const anchoredRect = calculatorPanel.getBoundingClientRect?.();
       let anchoredTop = top;
       if (anchoredRect) {
-        const expectedEdge = placeBelow ? inputRect.bottom + gap : inputRect.top - gap;
+        const expectedEdge = placeBelow ? anchorBottom + gap : anchorTop - gap;
         const actualEdge = placeBelow ? anchoredRect.top : anchoredRect.bottom;
         const correction = expectedEdge - actualEdge;
         if (Number.isFinite(correction) && Math.abs(correction) > .5) {
