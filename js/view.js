@@ -1441,6 +1441,13 @@
               input.setAttribute('title', '損失は先頭にマイナスを付けます。電卓では 0 から金額を引いて反映します。');
               input.placeholder = '損失は負';
             }
+            if (question.id === 'L031' && question.format === 'bookkeeping-account-rule' && id === 'balancePrinciple') {
+              const guide = this.document.createElement('small');
+              guide.id = 'balance-principle-format';
+              guide.textContent = '「二つの合計は」に続く短い言葉だけを入力します。';
+              input.setAttribute('aria-describedby',guide.id);
+              cell.append(guide);
+            }
             if (inputType === 'amount') cell.classList.add('amount-cell');
             if (inputType === 'amount') cell.style.setProperty('--column-input-ch', `${inputCharacters.get(question.table.columns[columnIndex]) || 9}ch`);
             input.dataset.cellId = id; input.dataset.inputType = inputType; if (inputType === 'date') { const line = this.document.createElement('div'); line.className = 'table-date-input-line'; line.append(input, this.makeDatePicker(input, label)); cell.append(line); } else cell.append(input);

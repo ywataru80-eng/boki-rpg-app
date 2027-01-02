@@ -148,6 +148,13 @@
     ['商品','売上原価','仕入','繰越商品','売上'],
     ['固定資産除却損','固定資産売却損','固定資産売却益','減価償却費','備品']
   ];
+  // These FY2026 Review items have no same-category Story source. Related
+  // work may open a first attempt, never an assignment or a retention receipt.
+  const REVIEW_INTRODUCTIONS = [
+    {id:'J051', sources:['J050'], prompt:'利益を振り替えた後、株主への配当を決めました。決議と支払いを分けて考えましょう。'},
+    {id:'J085', sources:['J002','J016'], prompt:'入金通知が届きました。商品の内金だと分かる場合と、理由が分からない場合を比べましょう。'},
+    {id:'L031', sources:['J004','L001'], prompt:'手元のお金と、仕入先に支払う義務。増えたときと減ったときの記入場所を確かめましょう。'}
+  ];
   const EXAM_DURATION_MS = 60 * 60 * 1000;
   const EXAM_POINTS = Object.freeze([9, 9, 9, 9, 9, 5, 5, 5, 5, 6, 6, 6, 6, 6, 5]);
   class Controller {
@@ -347,6 +354,8 @@
         if (calculatorInput) this.selectCalculatorTarget(calculatorInput);
         const action = event.target.closest('[data-action]'); if (!action) return;
       const handlers = { mode: () => this.showMode(action.dataset.mode), start: () => this.start(action.dataset.questionId || this.modeIds()[0], { fresh:action.dataset.startFresh === 'true' }), next: () => this.next(), save: () => this.saveDraft(true), 'hint-1': () => this.showHint(1), 'hint-2': () => this.showHint(2), 'coaching-retry': () => this.beginCoachingRetry(), 'coaching-retry-result': () => this.beginCoachingRetry(), 'reveal-answer': () => this.revealAnswer(), 'open-settings': () => this.openSettings(), 'backup-export': () => this.exportBackup(), 'reset-learning-data': () => this.requestFullReset(), 'reset-year-learning-data':()=>this.requestYearReset(), 'switch-year':()=>this.requestYearSwitch(action.dataset.year), 'tax-calculate': () => this.calculateTax(), 'open-log-analysis': () => this.openLogAnalysis(), 'start-rpg-mission': () => this.startRpgMission(action.dataset.questionId), 'start-boss': () => this.startBoss(action.dataset.boss), 'finish-exam': () => this.finishExam(false), 'exam-home': () => this.leaveExamResult('story'), 'exam-review': () => this.leaveExamResult('review'), 'exam-retry': () => this.retryExam(), 'placement-retake': () => { this.model.resetPlacement(); this.showPlacement(); }, 'placement-skip': () => this.skipPlacement(), calc: () => this.calcKey(action.dataset.calc), 'calc-insert': () => this.insertCalculatorResult(false), 'filter-reset': () => this.resetFilters(), 'retry-mode': () => this.restartAfterGameOver(false), 'review-game-over': () => this.restartAfterGameOver(true), 'open-related': () => this.openRelated(action.dataset.questionId) };
+        if (action.dataset.action === 'review-introduction')
+          return this.start(action.dataset.questionId, {introduction:true});
         if (handlers[action.dataset.action]) handlers[action.dataset.action]();
       });
       // Only regroup separators already present before a single keyboard edit.
@@ -881,6 +890,88 @@
         return a.chapter - b.chapter || flow[a.type] - flow[b.type] || left.index - right.index;
       }).map(item => item.id).filter(id=>this.year!=='FY2027' || root.CurriculumRegistry?.navigationFor?.(this.questions[id])?.usage!=='supplemental-draft');
     }
+    reviewIntroductionIds(now = Date.now()) {
+      const model = this.model, s = model?.state;
+      if (this.year !== 'FY2026' || s?.mode !== 'review' || s.examSession || model.storageWriteBlocked ||
+          !Number.isSafeInteger(now) || now < 0 || s.learningEffectiveness?.initialHistory !== 'complete' ||
+          model.questions !== this.questions || !root.ProgressModel.validateBackupState(s,this.questions,model.examPool)) return [];
+      // Backup validation checks both sides of the receipt, its category and
+      // any retained observation. A correctIds entry by itself proves too little.
+      const correct = new Set(model.verifiedCorrectIds());
+      const evidence = s.learningEffectiveness.questions;
+      const passed = id => {
+        const delayed = evidence[id]?.delayedReview, receipt = delayed?.receipts.correct;
+        return correct.has(id) && ['core','drill'].includes(this.questions[id]?.learningRole) &&
+          this.questions[id] === root.QuestionData?.[id] && !model.isUnverified('reviewSchedule',id) &&
+          delayed?.successes > 0 && receipt?.sourceId === id && receipt.at === delayed.lastAt &&
+          receipt.at <= now && s.reviewSchedule[id]?.stage !== 0;
+      };
+      return REVIEW_INTRODUCTIONS.filter(({id,sources}) => {
+        const q = this.questions[id];
+        return q?.learningRole === 'review' && q === root.QuestionData?.[id] && model.reviewEligible(id) &&
+          !s.answeredIds.includes(id) && !s.reviewSchedule[id] && !evidence[id]?.observedAttempts &&
+          !s.contentMigrationArchive.questions[id] && !s.contentRecheckIds.includes(id) && !model.isUnverified('drafts',id) &&
+          !Object.values(s.reviewAssignments).some(row => row.reviewQuestionId === id || row.sourceQuestionId === id) &&
+          sources.every(passed);
+      }).map(item => item.id);
+    }
+    renderReviewOptions(ids, dueCount) {
+      const host = this.document.getElementById('view-review');
+      if (!host || this.year !== 'FY2026') return 0;
+      this.document.getElementById('review-options')?.remove();
+      if (this.model.state.mode !== 'review' || this.model.state.examSession) return 0;
+      const make = (tag, text, style) => {
+        const node = this.document.createElement(tag);
+        if (text) node.textContent = text;
+        if (style) node.className = style;
+        return node;
+      };
+      const panel = make('div');
+      panel.id = 'review-options';
+      if (!dueCount) {
+        const upcoming = Object.entries(this.model.state.reviewSchedule)
+          .filter(([key]) => this.model.reviewEligible(key) && !this.model.isUnverified('reviewSchedule',key))
+          .map(([,row]) => row.dueAt).sort((a,b) => a-b)[0];
+        if (Number.isFinite(upcoming)) {
+          const refresh = make('button','復習の一覧を更新');
+          refresh.type = 'button';
+          refresh.dataset.action = 'mode';
+          refresh.dataset.mode = 'review';
+          panel.append(make('p','次の復習は' + new Date(upcoming).toLocaleString('ja-JP') + 'からです。時間になったら一覧を更新してください。'), refresh);
+        } else if (!ids.length) {
+          panel.append(make('p','いま復習する問題はありません。ストーリーやトレーニングで初めて解いた問題は、20分後から復習できます。'));
+        }
+      }
+      // Search only the displayed card. An answer must not be discoverable
+      // by narrowing the account selector to one unlocked introduction.
+      const query = this.filters.query.trim().toLocaleLowerCase('ja');
+      const visible = this.filters.account || this.filters.mistakes !== 'all' ? [] : ids.filter(id => {
+        const {prompt} = REVIEW_INTRODUCTIONS.find(item => item.id === id);
+        return [id,preview(this.questions[id],'review').category,prompt]
+          .some(value => value.toLocaleLowerCase('ja').includes(query));
+      });
+      if (visible.length) {
+        const section = make('section',null,'study-recommendations');
+        section.id = 'first-review-cases';
+        const list = make('div',null,'study-recommendation-list');
+        section.append(make('h3','関連する問題に初挑戦'), make('p','復習を終えた人向けの任意の問題です。初回の解答を記録し、20分後からこの問題を復習できます。'), list);
+        for (const {id,prompt} of REVIEW_INTRODUCTIONS) {
+          if (!visible.includes(id)) continue;
+          const card = make('article',null,'study-recommendation-card');
+          const copy = make('div',null,'study-recommendation-copy');
+          copy.append(make('strong',id+'｜'+preview(this.questions[id],'review').category), make('p',prompt,'study-recommendation-question'));
+          const button = make('button',this.model.state.drafts[id] ? '続きから解く' : '取り組む');
+          button.type = 'button';
+          button.dataset.action = 'review-introduction';
+          button.dataset.questionId = id;
+          card.append(copy,button);
+          list.append(card);
+        }
+        panel.append(section);
+      }
+      host.append(panel);
+      return visible.length;
+    }
     reviewIds() {
       const due = this.model.dueReviewIds(Date.now(), {studyOnly:true}).filter(id => !Controller.prototype.isAnnualExamOnly.call(this,id));
       this.reviewMappings = new Map();
@@ -1007,7 +1098,13 @@
       this.view.examResult(review, this.questions, this.model.examHistoryForDisplay?.() || this.model.state.examHistory, achievement);
       this.view.show('view-result'); this.document.getElementById?.('result-status')?.focus(); return true;
     }
-    questionAccounts(question) { return question.type === 'journal' ? [...question.answer.debit, ...question.answer.credit].map(item => item.account) : []; }
+    questionAccounts(question) {
+      if (question.type !== 'journal') return [];
+      const accounts = [...question.answer.debit, ...question.answer.credit].map(item => item.account);
+      if (this.year !== 'FY2026' || this.model.state.mode !== 'review') return accounts;
+      const shown = preview(question,'review');
+      return accounts.filter(name => shown.question.includes(name) || shown.category.includes(name));
+    }
     populateAccountFilter(ids = this.modeIds()) {
       const select = this.document.getElementById('filter-account');
       const accounts = [...new Set(ids.flatMap(id => this.questionAccounts(this.questions[id])))].sort((a, b) => a.localeCompare(b, 'ja'));
@@ -1025,7 +1122,9 @@
       const matches = ids.filter(id => {
         const question = this.questions[id]; const accounts = this.questionAccounts(question);
         const shown = preview(question, this.model.state.mode);
-        const searchable = [id, question.category, question.question, question.scene, question.story, shown.category, shown.question, ...accounts].filter(Boolean).join(' ').toLocaleLowerCase('ja');
+        const fields = this.year === 'FY2026' && this.model.state.mode === 'review'
+          ? [id,shown.category,shown.question] : [id,question.category,question.question,question.scene,question.story,shown.category,shown.question,...accounts];
+        const searchable = fields.filter(Boolean).join(' ').toLocaleLowerCase('ja');
         if (normalized && !searchable.includes(normalized)) return false;
         if (this.filters.account && !accounts.includes(this.filters.account)) return false;
         const count = this.model.state.mistakeCounts[id] || 0;
@@ -1390,18 +1489,37 @@
     }
     visibleIdsForMode(ids, mode) { return mode === 'exam' ? [...ids] : this.filteredIds(ids.filter(id => !Controller.prototype.isAnnualExamOnly.call(this,id))); }
     renderModes() {
-      const render = (id, ids, mode) => { const filtered = this.visibleIdsForMode(ids, mode); const list = this.document.getElementById(id); list.replaceChildren(...filtered.map(qid => { const button = this.document.createElement('button'); button.type = 'button'; button.dataset.action = 'start'; button.dataset.questionId = qid; if (mode !== 'exam') button.dataset.startFresh = 'true'; const mistakes = this.model.state.mistakeCounts[qid] || 0; const hasDraft = Boolean(this.model.state.drafts?.[qid]); button.textContent = `${qid}｜${preview(this.questions[qid], mode).category}${mistakes ? `｜誤答 ${mistakes}回${this.model.isUnverified?.('mistakeCounts',qid) ? '（旧記録・未検証）' : ''}` : ''}${mode !== 'exam' && hasDraft ? '｜保存入力あり・最初から' : ''}`; return button; })); return filtered.length; };
+      const render = (id, ids, mode) => {
+        const filtered = this.visibleIdsForMode(ids, mode);
+        const list = this.document.getElementById(id);
+        list.replaceChildren(...filtered.map(qid => {
+          const button = this.document.createElement('button');
+          button.type = 'button';
+          button.dataset.action = 'start';
+          button.dataset.questionId = qid;
+          const resume = this.year === 'FY2026' && mode === 'review';
+          if (mode !== 'exam' && !resume) button.dataset.startFresh = 'true';
+          const mistakes = this.model.state.mistakeCounts[qid] || 0;
+          const hasDraft = mode !== 'exam' && Boolean(this.model.state.drafts?.[qid]);
+          button.textContent = qid + '｜' + preview(this.questions[qid], mode).category;
+          if (mistakes) button.textContent += '｜誤答 ' + mistakes + '回' + (this.model.isUnverified?.('mistakeCounts',qid) ? '（旧記録・未検証）' : '');
+          if (hasDraft) button.textContent += resume ? '｜続きから解く' : '｜保存入力あり・最初から';
+          return button;
+        }));
+        return filtered.length;
+      };
       const storyIds = this.storyIds();
       const trainingIds = this.learningIds().filter(id => this.questions[id].type !== 'journal');
       const reviewIds = this.reviewIds();
       const examIds = this.model.state.examSession?.ids || this.buildExamIds();
+      const introductions = this.reviewIntroductionIds?.() || [];
       const pools = [storyIds, trainingIds, reviewIds, examIds];
       const modeIndex = ['story', 'training', 'review', 'exam'].indexOf(this.model.state.mode);
       this.populateAccountFilter(modeIndex < 0 ? [] : pools[modeIndex]);
       const counts = [
         render('story-list', storyIds, 'story'),
         render('training-list', trainingIds, 'training'),
-        render('review-list', reviewIds, 'review'),
+        render('review-list', reviewIds, 'review') + (this.renderReviewOptions?.(introductions,reviewIds.length) || 0),
         render('exam-list', examIds, 'exam')
       ];
       Controller.prototype.renderLearningContinuity.call(this, 'story-learning-summary');
@@ -1486,6 +1604,8 @@
       else if (mode === 'training') ids = this.learningIds().filter(id => this.questions[id].type !== 'journal');
       else if (mode === 'review') ids = this.reviewIds();
       else if (mode === 'exam') ids = this.model.state.examSession?.ids || [];
+      if (mode === 'review' && current && this.model.state.drafts?.[current] &&
+          this.reviewIntroductionIds?.().includes(current)) return current;
       if (current && ids.includes(current) && (mode === 'exam' || this.model.state.drafts?.[current] || !answered.has(current))) return current;
       if (mode === 'exam') return this.unansweredExamIds()[0] || null;
       if (mode === 'review') return ids[0] || null;
@@ -1496,6 +1616,7 @@
       const id = this.resumeCandidate(mode);
       if (!id) return false;
       const question = this.questions[id];
+      const introduction = mode === 'review' && this.reviewIntroductionIds?.().includes(id);
       const modeLabel = { story:'ストーリー', training:'トレーニング', review:'復習', exam:'模試' }[mode] || '学習';
       const lastLearningAt = Number(this.model.state.lastLearningAt || 0);
       const lastLabel = lastLearningAt > 0 ? ` 最終学習：${new Date(lastLearningAt).toLocaleString('ja-JP')}` : '';
@@ -1503,7 +1624,7 @@
         title:'前回の続き',
         cancelLabel:'一覧を見る',
         confirmLabel:'続きから',
-        onConfirm:() => this.start(id)
+        onConfirm:() => introduction ? this.start(id,{introduction:true}) : this.start(id)
       });
     }
     start(id, options = {}) { if (Controller.prototype.isAnnualExamOnly.call(this,id)) {
@@ -1514,10 +1635,17 @@
       // Recheck the displayed assignment before a fresh start can erase a draft.
       let review = null;
       const openedAt = Date.now();
-      if (this.year === 'FY2026' && this.model.state.mode === 'review') {
+      const introduction = options.introduction === true;
+      if (introduction) {
+        if (options.fresh || !this.reviewIntroductionIds(openedAt).includes(id)) {
+          this.view.showNotice?.('初回の出題条件が変わりました。復習の一覧から選び直してください。');
+          return false;
+        }
+      } else if (this.year === 'FY2026' && this.model.state.mode === 'review') {
         const shown = this.reviewMappings.get(id);
         review = this.model.currentReview(shown?.sourceQuestionId, id, openedAt);
-        if (!review || (shown.dueAt !== undefined && (shown.dueAt !== review.dueAt || shown.stage !== review.stage))) {
+        if (!review || (shown.assignedAt !== undefined && shown.assignedAt !== review.assignedAt) ||
+            (shown.dueAt !== undefined && (shown.dueAt !== review.dueAt || shown.stage !== review.stage))) {
           this.renderModes();
           this.view.showNotice?.('復習の対象が変わりました。最新の一覧から選んでください。');
           return false;
@@ -1527,10 +1655,11 @@
       if (options.fresh === true) this.model.clearDraft?.(id); this.resetCalculator(); this.submitting = false; this.learningFlow = this.model.state.mode === 'exam' ? null : { questionId:id, phase:'I', hintStage:0, retryCount:0, nextConsumed:false, gameOverPending:false, gameOverDispatched:false }; this.currentId = id;
       // Reopen the hint UI at the beginning. Keep the strongest support used
       // on this particular unfinished answer, independently of the visible step.
+      if (introduction) this.learningFlow.introductionId = id;
       const priorStage = this.model.state.drafts?.[id]?.usedHintStage;
       if (this.year === 'FY2026' && this.learningFlow && (priorStage === 1 || priorStage === 2))
         this.learningFlow.usedHintStage = priorStage;
-      this.learningObservationNumber = this.model.nextLearningObservation?.(id); this.questionStartedAt = Date.now(); this.reviewSourceId = this.model.state.mode === 'review' ? (this.reviewMappings.get(id)?.sourceQuestionId || (this.model.dueReviewIds(Date.now(), {studyOnly:true}).includes(id) ? id : null)) : null; const alreadySaved = this.model.state.mode === 'exam' && options.persistedExamSession && options.persistedExamSession === this.model.state.examSession && options.fresh !== true && this.model.state.currentQuestionId === id; this.model.state.currentQuestionId = id; if (!alreadySaved) this.model.save(); this.view.resetLearningSurfaces?.(); this.view.storyDecisionRenderedForQuestionId = null; this.view.storyDecisionPreviousBox = null; this.view.storyDecisionEligible = this.model.state.mode === 'story' && !(this.model.state.answeredIds || []).includes(id); this.view.renderQuestion(this.questions[id], this.model.state.drafts[id], this.model.state.mode); this.view.setAnswerMode?.('initial'); this.view.show('view-question'); this.document.getElementById('question-filters').hidden = true; this.document.getElementById?.('q-text')?.focus(); const status = this.document.getElementById('save-status');
+      this.learningObservationNumber = this.model.nextLearningObservation?.(id); this.questionStartedAt = Date.now(); this.reviewSourceId = !introduction && this.model.state.mode === 'review' ? (this.reviewMappings.get(id)?.sourceQuestionId || (this.model.dueReviewIds(Date.now(), {studyOnly:true}).includes(id) ? id : null)) : null; const alreadySaved = this.model.state.mode === 'exam' && options.persistedExamSession && options.persistedExamSession === this.model.state.examSession && options.fresh !== true && this.model.state.currentQuestionId === id; this.model.state.currentQuestionId = id; if (!alreadySaved) this.model.save(); this.view.resetLearningSurfaces?.(); this.view.storyDecisionRenderedForQuestionId = null; this.view.storyDecisionPreviousBox = null; this.view.storyDecisionEligible = this.model.state.mode === 'story' && !(this.model.state.answeredIds || []).includes(id); this.view.renderQuestion(this.questions[id], this.model.state.drafts[id], this.model.state.mode); this.view.setAnswerMode?.('initial'); this.view.show('view-question'); this.document.getElementById('question-filters').hidden = true; this.document.getElementById?.('q-text')?.focus(); const status = this.document.getElementById('save-status');
       if (status) {
         status.textContent = '';
         status.classList?.remove?.('storage-error');
@@ -1612,7 +1741,14 @@
       const score = root.GradingEngine.grade(question, gradingAnswer);
       if (this.model.state.mode !== 'exam' && this.learningFlow?.phase === 'R') return this.finishCoachingRetry(question, answer, score);
       const answeredAt = Date.now(); const responseMs = Math.max(0, answeredAt - (Number.isFinite(this.questionStartedAt) ? this.questionStartedAt : answeredAt));
-      if (this.year === 'FY2026' && this.model.state.mode === 'review') {
+      if (this.learningFlow?.introductionId) {
+        if (this.learningFlow.introductionId !== question.id || this.reviewSourceId || this.activeReview ||
+            !this.reviewIntroductionIds(answeredAt).includes(question.id)) {
+          this.submitting = false;
+          this.view.showNotice?.('初回の出題条件が変わったため、採点していません。入力はこの画面に残っています。');
+          return false;
+        }
+      } else if (this.year === 'FY2026' && this.model.state.mode === 'review') {
         // A clock rollback after a legitimate start keeps the ordinary answer.
         // Only qualifiedDelayedReview / completeReview may award due credit at answeredAt.
         const current = this.model.currentReview(this.reviewSourceId, question.id, this.activeReview?.openedAt);
